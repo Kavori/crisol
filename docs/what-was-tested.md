@@ -6,13 +6,12 @@ In short, one agent session installed the method, and one other session made one
 
 ## Version 1.1.0
 
-Version 1.1.0 has unit tests only. They cover the CLI and the files of this repository. The suite `tests/cli/` has 115 tests, and the suite `tests/repo/` has 22. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
+Version 1.1.0 has unit tests only. They cover the CLI and the files of this repository. The suite `tests/cli/` has 104 tests, and the suite `tests/repo/` has 22. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
 
 No new agent session ran for version 1.1.0. These changes are therefore not tested in a session:
 
 - An agent can start a run when a person asks. No test shows how an agent product acts on the new description of the skill, or that an agent starts no run on its own initiative.
-- `crisol start` warns about a symbolic link in place of a real file. The unit tests make such links on macOS, and they simulate the Windows setting `core.symlinks=false`. No test ran on Windows.
-- The new commands and rules in `INSTALL.md`. The commands ran in a throwaway repository on macOS, and no agent followed the page.
+- The new commands and rules in `INSTALL.md`. The commands ran in a throwaway repository on macOS, and no agent followed the page. No test ran on Windows.
 
 The rest of this page describes version 1.0.0.
 

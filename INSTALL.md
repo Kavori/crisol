@@ -171,7 +171,7 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 
 	It prints how many files match the checksums. A line "checksum mismatches recorded" names a file that differs from the version. Copy that file again, unless it is an agent file whose header you wrote by hand.
 
-	The check covers each copy of the skills that exists in `.agents/skills/`, `.claude/skills/`, and `.kiro/skills/`, and the agent files. A text "warning: 1 symbolic link in place of real files" names a skill folder, a skill file, an agent file, or `CLAUDE.md` that is a link. Replace it with a real copy, as steps 1 and 3 describe. The warning does not stop a run, and the exit code stays 0.
+	The check covers each copy of the skills that exists in `.agents/skills/`, `.claude/skills/`, and `.kiro/skills/`, and the agent files. It does not look for symbolic links. The commands of steps 1 and 3 remove them.
 3. Remove that worktree and its branch:
 
 	```sh

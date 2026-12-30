@@ -516,7 +516,7 @@ The agent calls seven commands in a run. This document writes each call in the s
 
 | Command | Function | If the command fails |
 |---|---|---|
-| `crisol start <name>` | Starts the record of the run and writes the state file. It records the version that the copy of the Crisol skill states, and it compares the files of the method with the checksums of that version. It also names each symbolic link in place of a real file. A second call reports the run that exists | The agent continues according to the text of the method and states this in the summary |
+| `crisol start <name>` | Starts the record of the run and writes the state file. It records the version that the copy of the Crisol skill states, and it compares the files of the method with the checksums of that version. A second call reports the run that exists | The agent continues according to the text of the method and states this in the summary |
 | `crisol stage-done <stage>` | Records that a stage is complete. For the approval, it takes the owner's words and records them with the time. It takes the fingerprint at the approval, or at the end of the specification when the approval came first. For the review, it writes the count of verified criteria into the summary. For the delivery, it keeps the telemetry copy | The agent continues according to the text of the method and states this in the summary. For the approval, the summary quotes the owner's words |
 | `crisol status` | Prints the current stage and the next call | The agent reads the state file |
 | `crisol test-fails <id> -- <command>` | Runs a test command and records the failing half of a pair. It rejects the record when the test passes | The agent runs the command directly and states this in the summary |
@@ -528,7 +528,7 @@ The stage of `crisol stage-done` is one of nine names: `ready-check`, `discussio
 
 The CLI holds no command of a repository. The run skill names the commands for the health check, for the tests and for the build, and the agent passes each of them to `crisol record-result`. An eighth command, `crisol telemetry-collect`, is for the owner, and "Telemetry" describes it.
 
-When `crisol start` finds a mismatch between the files of the method and their checksums, it records the mismatch. The summary names it, and the run continues. It treats a symbolic link in place of a skill folder, a skill file, an agent file or `CLAUDE.md` in the same way: it prints a warning and records it.
+When `crisol start` finds a mismatch between the files of the method and their checksums, it records the mismatch. The summary names it, and the run continues.
 
 The CLI has four exit codes. Code 0 means that the call is done, also when it recorded a failure or a "could not run" result, so the agent reads the message. Code 1 means that an enforced rule rejected the call. Code 2 means wrong use, and code 3 means that the CLI could not complete its own step.
 

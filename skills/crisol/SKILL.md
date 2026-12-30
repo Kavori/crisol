@@ -21,7 +21,7 @@ Before `start`, give the run its own worktree and branch, named after the run, f
 
 ## 1 Ready check
 
-Run `.agents/skills/crisol/scripts/crisol start <run>`. Start the product as the run skill (`run-<name>`) describes, then on the untouched branch run `.agents/skills/crisol/scripts/crisol record-result check health -- <health command>` and `.agents/skills/crisol/scripts/crisol record-result check tests -- <test command>`, then `.agents/skills/crisol/scripts/crisol stage-done ready-check`. When `start` reports a checksum mismatch or a symbolic link, the summary names it.
+Run `.agents/skills/crisol/scripts/crisol start <run>`. Start the product as the run skill (`run-<name>`) describes, then on the untouched branch run `.agents/skills/crisol/scripts/crisol record-result check health -- <health command>` and `.agents/skills/crisol/scripts/crisol record-result check tests -- <test command>`, then `.agents/skills/crisol/scripts/crisol stage-done ready-check`. When `start` reports a checksum mismatch, the summary names it.
 
 Show that the product can be operated: a process that answers is not enough. A failing test on the untouched branch does not stop the run. When the product does not start or the tests cannot run at all, stop here, say what is missing and name its item in `references/repository-checklist.md`. The owner can override; record that with `.agents/skills/crisol/scripts/crisol record-decision --owner "<owner's words>" "override: <what continues>"`, and the summary records the override. Without a run skill, find a health check yourself; if it passes, continue and write a debt line for the run skill.
 

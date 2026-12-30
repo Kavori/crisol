@@ -235,7 +235,6 @@ class TestChecksums(Base):
         sums = self.repo.state()["checksums"]
         self.assertEqual(sums["mismatches"], [])
         self.assertEqual(sums["checked"], 7)
-        self.assertNotIn("links", sums)
 
     def test_changed_copy_in_kiro_skills_is_recorded(self):
         shutil.copytree(self.repo.path(".agents/skills/crisol"), self.repo.path(".kiro/skills/crisol"))
@@ -264,97 +263,6 @@ class TestChecksums(Base):
         code, _, _ = self.repo.cli("start", "demo")
         self.assertEqual(code, 0)
         self.assertIn("no CHECKSUMS", self.repo.state()["checksums"]["note"])
-
-
-class TestSymbolicLinks(Base):
-    """The start names each symbolic link in place of a real file, and the run continues."""
-
-    def link(self, target, *parts):
-        """Make a symbolic link inside the repository."""
-        path = self.repo.path(*parts)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        os.symlink(target, path)
-
-    def assert_warned(self, links):
-        """Start a run and compare the links that it reports."""
-        code, out, _ = self.repo.cli("start", "install-check")
-        self.assertEqual(code, 0)
-        state = self.repo.state()
-        self.assertEqual(state["checksums"]["links"], links)
-        self.assertEqual(state["checksums"]["mismatches"], [])
-        self.assertIn("warning: %d symbolic link" % len(links), out)
-        for link in links:
-            self.assertIn(link, out)
-        self.assertIn("warning: ", " ".join(e["note"] for e in state["events"]))
-
-    def test_no_warning_without_a_link(self):
-        self.repo.write("CLAUDE.md", "@AGENTS.md\n")
-        _, out, _ = self.repo.cli("start", "install-check")
-        self.assertNotIn("warning", out)
-        self.assertNotIn("links", self.repo.state()["checksums"])
-
-    def test_linked_skill_folder(self):
-        self.link("../../.agents/skills/crisol", ".claude", "skills", "crisol")
-        self.assert_warned([".claude/skills/crisol"])
-
-    def test_linked_folder_of_all_skills(self):
-        self.link("../.agents/skills", ".kiro", "skills")
-        self.assert_warned([".kiro/skills"])
-
-    def test_linked_skill_file(self):
-        shutil.copytree(self.repo.path(".agents/skills/crisol"), self.repo.path(".claude/skills/crisol"))
-        os.remove(self.repo.path(".claude/skills/crisol/SKILL.md"))
-        self.link("../../../.agents/skills/crisol/SKILL.md", ".claude", "skills", "crisol", "SKILL.md")
-        self.assert_warned([".claude/skills/crisol/SKILL.md"])
-
-    def test_linked_agent_file(self):
-        self.repo.write("elsewhere.md", AGENT_MD)
-        os.remove(self.repo.path(".claude/agents/crisol-reviewer.md"))
-        self.link("../../elsewhere.md", ".claude", "agents", "crisol-reviewer.md")
-        self.assert_warned([".claude/agents/crisol-reviewer.md"])
-
-    def test_linked_claude_md(self):
-        self.repo.write("AGENTS.md", "Rules.\n")
-        self.link("AGENTS.md", "CLAUDE.md")
-        self.assert_warned(["CLAUDE.md"])
-
-    def test_broken_link_at_claude_md(self):
-        self.link("absent.md", "CLAUDE.md")
-        self.assert_warned(["CLAUDE.md"])
-
-    def test_broken_link_at_a_skill_folder(self):
-        self.link("../../absent/crisol", ".claude", "skills", "crisol")
-        self.link("../../absent/crisol", ".kiro", "skills", "crisol")
-        self.assert_warned([".claude/skills/crisol", ".kiro/skills/crisol"])
-
-    def test_link_of_another_skill_is_not_named(self):
-        self.repo.write(".agents/skills/run-demo/SKILL.md", "Run.\n")
-        self.link("../../.agents/skills/run-demo", ".claude", "skills", "run-demo")
-        self.link("../elsewhere", ".kiro", "skills")
-        _, out, _ = self.repo.cli("start", "install-check")
-        self.assertNotIn("warning", out)
-
-    def test_link_that_git_wrote_as_a_text_file(self):
-        self.repo.write("AGENTS.md", "Rules.\n")
-        self.link("AGENTS.md", "CLAUDE.md")
-        self.link("../../.agents/skills/crisol", ".claude", "skills", "crisol")
-        self.repo.git("add", "-A")
-        self.repo.git("commit", "-q", "-m", "links")
-        for rel in ["CLAUDE.md", ".claude/skills/crisol"]:
-            os.remove(self.repo.path(rel))
-        self.repo.git("config", "core.symlinks", "false")
-        self.repo.git("checkout", "--", ".")
-        self.assertFalse(os.path.islink(self.repo.path("CLAUDE.md")))
-        self.assert_warned(["CLAUDE.md", ".claude/skills/crisol"])
-
-    def test_a_link_comes_with_a_mismatch(self):
-        self.link("AGENTS.md", "CLAUDE.md")
-        with open(self.repo.path(".agents/skills/crisol/SKILL.md"), "a") as handle:
-            handle.write("edit\n")
-        code, out, _ = self.repo.cli("start", "demo")
-        self.assertEqual(code, 0)
-        self.assertIn("1 checksum mismatches recorded", out)
-        self.assertIn("warning: 1 symbolic link", out)
 
 
 class TestEnforcedRuleOne(Base):
