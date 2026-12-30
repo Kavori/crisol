@@ -1,16 +1,73 @@
 # What was tested
 
-This page describes how Crisol 1.0.0 was tested, what the tests showed, and what they did not show.
+This page describes how Crisol was tested, what the tests showed, and what they did not show.
 
-In short, one agent session installed the method, and one other session made one short run in Claude Code on a small example product. The run stopped at the commit, as the test planned. Other sessions tested single stages of the method, also in Claude Code. No run was made in Grok, Kiro, or Antigravity. [Load checks](#load-checks) says what was checked for these products.
+In short:
+
+- Version 1.0.0: one agent session installed the method, and one other session made one short run in Claude Code on a small example product. The run stopped at the commit, as the test planned. Other sessions tested single stages of the method, also in Claude Code.
+- Version 1.1.0: two runs in Kiro CLI and one run in the Kiro IDE went up to the push of one commit, on the same example product. [Version 1.2.0](#version-120) describes them.
+- No complete run was made in Grok or Antigravity. [Load checks](#load-checks) says what was checked for these products.
+- No run opened a merge request.
+
+## Version 1.2.0
+
+Version 1.2.0 changes the installation for Kiro and the statements on Kiro. Its skills and review agents differ from version 1.1.0 only in the version number, and the CLI is the same file. No agent session ran with version 1.2.0 itself.
+
+The suite `tests/cli/` has 104 tests, and the suite `tests/repo/` has 22. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
+
+### How the Kiro tests were done
+
+The tests ran on 2026-12-30 with the files of version 1.1.0. They used Kiro CLI 3.14.0 and the Kiro IDE 1.7.76 on macOS, with the model Claude Opus 5.5 at effort `high`. Each repository was a throwaway copy of the example product `shelf`. In the runs that pushed, the remote was a local repository, and the request or the approval told the agent to push and to open no merge request. The Kiro CLI sessions ran in non-interactive mode, and the Kiro IDE sessions were interactive. The transcripts are not published.
+
+### Load of the files
+
+| Check | Result |
+|---|---|
+| `kiro-cli agent validate --path <file>` | Both agent files are valid. Version 3.14.0 requires `--path` |
+| `kiro-cli agent list` | Lists both review agents from `.kiro/agents/` |
+| Kiro CLI, skills only in `.agents/skills/` | Loads both skills |
+| Kiro CLI, skills in `.agents/skills/` and `.kiro/skills/` | Loads one copy. A mark in the copy of `.kiro/skills/` showed that this copy wins |
+| Kiro IDE, skills only in `.agents/skills/` | The panel "Agent Steering & Skills" lists each skill one time |
+| Kiro IDE, skills in both folders | The same panel lists each skill two times |
+
+### Runs
+
+| Product | Where the skills were | Depth | How far it went |
+|---|---|---|---|
+| Kiro CLI | `.agents/skills/` | Short | One pushed commit |
+| Kiro CLI | Both folders | Deep | One pushed commit |
+| Kiro IDE | Both folders | Short | One pushed commit |
+| Kiro IDE | `.agents/skills/` | Short | The specification. The test ended there |
+| Kiro IDE | `.agents/skills/` | Deep | The plan, the analyzer, and the first failing test. The test ended there |
+
+What the runs showed:
+
+- **Start:** the agent started a run when the request asked for one. A request that did not ask for a run started none, in Kiro CLI and in the Kiro IDE.
+- **Approval:** in the short run of each product, the agent stopped at the specification. It did not accept an answer that was not an approval, for example "I have not decided yet". It then recorded the words of the approval. In the Kiro IDE, which was interactive, the agent stopped by itself: the request did not tell it to stop. In Kiro CLI, the request had told the agent to stop there.
+- **Tests first:** in the three runs with a commit, each new test failed before the code and passed after it. In the two short runs, the review led to a corrected test, and that test failed against a deliberate fault.
+- **Review:** the review agents ran as sub-agents with a fresh context. The reviewer examined the change and then the fixes. The analyzer ran in the two deep runs.
+- **Model:** the review agents in Kiro CLI used the model of the session. The transcripts do not show their effort.
+
+### Where the agent left the method in Kiro
+
+1. The deep run in Kiro CLI was non-interactive: nobody was present to answer. The request did not tell the agent to stop. The agent recorded the request as the approval and continued. It said so in its report and in the summary. The entry file asks for an approval in the conversation, and the CLI cannot detect this case. The interactive run in the Kiro IDE also had no instruction to stop, and it stopped by itself at the specification page.
+2. In the Kiro IDE, the agent called `stage-done delivery` after the push, although no merge request existed. The two runs in Kiro CLI did not call it.
+
+### Limits of the Kiro tests
+
+- An interactive session of Kiro CLI was not tested separately. Version 1.2.0 changes nothing for non-interactive mode, where the owner cannot answer.
+- A review agent in Kiro has no edit tool, but its shell can write files. Asked to edit a tracked file, the reviewer refused and named its rule. This limit is therefore a rule of the agent and not a block of the product.
+- In the Kiro IDE, the setting "Approve for me" gave an error at the start of the reviewer. A manual "Allow" was necessary.
+- Which copy a chat in the Kiro IDE uses when a skill is in both folders was not determined.
+- Kiro on Windows and on Linux, and versions of Kiro other than these two, were not tested.
 
 ## Version 1.1.0
 
-Version 1.1.0 has unit tests only. They cover the CLI and the files of this repository. The suite `tests/cli/` has 104 tests, and the suite `tests/repo/` has 22. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
+At its release, version 1.1.0 had unit tests only. They covered the CLI and the files of this repository. The suite `tests/cli/` had 104 tests, and the suite `tests/repo/` had 22. Both passed on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
 
-No new agent session ran for version 1.1.0. These changes are therefore not tested in a session:
+No agent session ran before the release of version 1.1.0. These changes were therefore not tested in a session at that time:
 
-- An agent can start a run when a person asks. No test shows how an agent product acts on the new description of the skill, or that an agent starts no run on its own initiative.
+- An agent can start a run when a person asks. The later tests in Kiro cover this change, and [Version 1.2.0](#version-120) describes them. No test covers it in another product.
 - The new commands and rules in `INSTALL.md`. The commands ran in a throwaway repository on macOS, and no agent followed the page. No test ran on Windows.
 
 The rest of this page describes version 1.0.0.
@@ -40,7 +97,7 @@ Both suites pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
 
 ## Load checks
 
-A load check asks whether a product finds the files. It does not show that a run works.
+A load check asks whether a product finds the files. It does not show that a run works. These checks are from version 1.0.0. The later checks of Kiro are in [Version 1.2.0](#load-of-the-files).
 
 | Product | Check | Result |
 |---|---|---|
@@ -129,17 +186,17 @@ The push and the merge request were made outside the run. The agent did not call
 
 The agent first sent four test commands with an empty test name. Python 3.9 could not load them, and the CLI recorded each one as a failing test. The agent saw this and recorded the four tests again with the right commands. The correct record of the first four is "could not run". A later check found more forms of the same fault, for example an error at the import of a module. The CLI is corrected for both, with unit tests.
 
-The trial used the CLI from before these corrections. No run was made with the released CLI.
+The trial used the CLI from before these corrections. The later runs in Kiro used the corrected CLI.
 
 ## What is not verified
 
-- **Entry file:** its text changed after tests 2 and 3, and again after the trial. No session ran with the released text.
-- **Runs:** a deep run, with its plan and its analyzer, and a run with fixes after the review and a second review.
-- **Delivery:** a run in which the agent itself pushes and opens the merge request. `stage-done delivery` and the telemetry copy have unit tests only.
-- **Products:** a run in Grok, Kiro, or Antigravity. Whether a Grok review agent keeps the tool limits of its file.
-- **Kiro skills:** whether Kiro CLI loads the skills. The statement that Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from the documentation of the product.
-- **Review agents:** which model and which effort a product uses when the agent file does not set them.
-- **Systems:** the CLI on Linux and on Windows, and on Python 3.10 and 3.11.
+- **Entry file:** its text changed after tests 2 and 3, and again after the trial. Only the sessions in Kiro ran with the released text of version 1.1.0. No session in Claude Code did.
+- **Runs:** in Claude Code, a deep run, and a run with fixes after the review and a second review.
+- **Delivery:** a run in which the agent opens the merge request. The telemetry copy has unit tests only.
+- **Products:** a complete run in Grok, and any run in Antigravity. The desktop app of Grok Build. Whether a Grok review agent keeps the tool limits of its file.
+- **Kiro:** the points in [Limits of the Kiro tests](#limits-of-the-kiro-tests). The statement that Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from the documentation of the product, and only version 3.14.0 was tested.
+- **Review agents:** which effort a product uses when the agent file does not set it. Which model Grok uses when the agent file does not set it.
+- **Systems:** every agent product on Windows. The CLI on Linux and on Windows, and on Python 3.10 and 3.11.
 - **Test runners:** the CLI with pytest, jest, go, and cargo. The unit tests simulate how these tools report a test that could not run.
 - **Interruptions:** a forced stop of the CLI with SIGKILL, and two CLI calls at the same time in one worktree.
 - **Models:** the sessions used one model. The authoring rules of the method ask for a test on every model in use.

@@ -1,6 +1,6 @@
-# Crisol 1.1.0: default standard for comments
+# Crisol 1.2.0: default standard for comments
 
-This file holds one default standard of Crisol 1.1.0. The Crisol method states when a default applies and how a repository replaces it. This is the first version of the standard.
+This file holds one default standard of Crisol 1.2.0. The Crisol method states when a default applies and how a repository replaces it. This is the first version of the standard.
 
 The comment standard has the following text.
 

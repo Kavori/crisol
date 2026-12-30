@@ -10,14 +10,14 @@ A run is one use of the method for one change. It ends with an open merge reques
 
 Crisol is a set of files that you copy into a repository: two skills and two review agents.
 A skill is a folder of instructions that a coding agent loads. The skill `crisol` also holds a script, the `crisol` CLI, which keeps the records of a run.
-A review agent starts with a fresh context and has no edit tool. The analyzer examines a plan, and the reviewer examines the finished change.
+A review agent starts with a fresh context and has no edit tool. It has a shell, which can write files, so its rules forbid a change to a tracked file. The analyzer examines a plan, and the reviewer examines the finished change.
 Crisol adds no hook, no CI check, and no permission rule.
 
 ![The nine stages of a run, with the approval as the one planned stop](docs/run-lifecycle.svg)
 
-This page describes version 1.1.0. Its unit tests pass, but no agent session ran with it. Version 1.0.0 was tested with one short run in Claude Code, up to the commit, on a small example product. No run was made in another product. See [What was tested](#what-was-tested).
+This page describes version 1.2.0. Its unit tests pass, but no agent session ran with it. Its skills and review agents differ from version 1.1.0 only in the version number. Version 1.1.0 was tested with two runs in Kiro CLI and one in the Kiro IDE, up to the push of one commit. Version 1.0.0 was tested with one short run in Claude Code, up to the commit. All runs used a small example product, and none opened a merge request. See [What was tested](#what-was-tested).
 
-The [manifesto](docs/manifesto/crisol-1.1.0.md) is the full text of the method.
+The [manifesto](docs/manifesto/crisol-1.2.0.md) is the full text of the method.
 
 ## Who Crisol is for
 
@@ -37,7 +37,7 @@ The [repository checklist](skills/crisol/references/repository-checklist.md) lis
 
 Crisol does not prepare a repository. [Jardin](https://github.com/Kavori/jardin) is a separate set of skills for that work.
 
-## Install version 1.1.0
+## Install version 1.2.0
 
 You install Crisol by copying files into your repository: the two skills and the two review agents. There is no package and no installer.
 
@@ -48,7 +48,7 @@ Follow [`INSTALL.md`](INSTALL.md). It has the full procedure, with the commands 
 
 ## Start a first run
 
-Choose a small change for the first run. The commands below are for Claude Code, the only product that was tested with a run. See [What was tested](#what-was-tested).
+Choose a small change for the first run. The commands below are for Claude Code. Runs were also tested in Kiro CLI and in the Kiro IDE. There, ask for the run in your own words. See [What was tested](#what-was-tested).
 
 1. Open Claude Code at the root of the repository.
 
@@ -69,7 +69,7 @@ Choose a small change for the first run. The commands below are for Claude Code,
 3. Answer the agent's questions about the product.
 4. Open the specification page from the link that the agent gives you.
 5. If the page is wrong, say what to change. If it is right, approve it in the conversation. For example, write "Approved, go ahead."
-6. If the agent asks for a decision after the approval, answer it. The run [waits for your answer](docs/manifesto/crisol-1.1.0.md#escalation).
+6. If the agent asks for a decision after the approval, answer it. The run [waits for your answer](docs/manifesto/crisol-1.2.0.md#escalation).
 7. Review the merge request that the agent opens.
 
 To see the current stage of a run, use this command at the root of its worktree, not in your main checkout:
@@ -88,7 +88,7 @@ This picture shows the page that you approve. It is one of the [example pages](s
 
 ## The nine stages
 
-Each stage leaves a result. The [run lifecycle](docs/manifesto/crisol-1.1.0.md#run-lifecycle) in the manifesto defines them.
+Each stage leaves a result. The [run lifecycle](docs/manifesto/crisol-1.2.0.md#run-lifecycle) in the manifesto defines them.
 
 | Stage | Who | Result |
 |---|---|---|
@@ -106,7 +106,7 @@ A deep run adds stage 5. The agent chooses short or deep, and you can change the
 
 ## The two enforced rules
 
-The CLI [enforces two rules](docs/manifesto/crisol-1.1.0.md#enforced-rules):
+The CLI [enforces two rules](docs/manifesto/crisol-1.2.0.md#enforced-rules):
 
 1. The agent must not implement without an approval on record. If the approval or the specification is not on record, the CLI rejects `test-fails`, `test-passes`, and `stage-done` for every stage after the approval. The CLI also rejects an approval without your words.
 2. The record of a failing test must come from a test that fails. The CLI rejects `test-fails` when the test passes.
@@ -117,16 +117,17 @@ The CLI cannot read the conversation. It stores the words that the agent passes 
 
 ## What was tested
 
-This table states what the build of version 1.0.0 tested with each example. These tests were not repeated for version 1.1.0. It is not a promise of support for a product.
+This table states what was tested with each example. The tests of Kiro used version 1.1.0, and the other tests used version 1.0.0. It is not a promise of support for a product.
 
 | Product | Tested | Not verified |
 |---|---|---|
 | Claude Code | One installation and one short run with version 2.1.355 | A deep run, a run with the released CLI, and a run in which the agent itself pushes and opens the merge request. The tested run used the CLI from before two later fixes |
 | Grok (terminal) | Version 1.0.112 lists both skills and both review agents | A full run, and whether a review agent keeps the tool limits of its file |
-| Kiro CLI | Version 3.5.0 validates and lists both review agents | Whether the skills load, and a full run |
+| Kiro CLI | Version 3.14.0 loads both skills from `.agents/skills/` and both review agents. One short run and one deep run, up to the push of one commit | An interactive session. The stop for the approval held in the run whose request asked for it. In the other run, with nobody present, the agent recorded the request as the approval |
+| Kiro IDE | Version 1.7.76 loads both skills from `.agents/skills/` and both review agents. One short run, up to the push of one commit, and one deep run, up to the start of the implementation | A complete deep run, and which copy a chat uses when a skill is in two folders |
 | Antigravity | Nothing confirmed. `agy agents`, version 1.6.4, lists no agent | Whether the skills and the review agents load, and a full run |
 
-The unit tests of the CLI pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3. The CLI is not tested on Linux or Windows.
+The unit tests of the CLI pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3. The CLI is not tested on Linux or Windows. No product was tested on Windows, and the desktop app of Grok Build was not tested.
 
 [What was tested](docs/what-was-tested.md) describes the tests, the results, where the agent did not follow the method, and [what is not verified](docs/what-was-tested.md#what-is-not-verified).
 

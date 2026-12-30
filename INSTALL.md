@@ -1,4 +1,4 @@
-# Install Crisol 1.1.0
+# Install Crisol 1.2.0
 
 You install Crisol by copying files into your repository. The files are plain text, and each repository gets its own copy.
 
@@ -8,11 +8,11 @@ This table lists the required files.
 
 | Copy this | To this place in your repository | What it is for |
 |---|---|---|
-| `skills/crisol/` | `.agents/skills/`. For Claude Code, also `.claude/skills/`. For the Kiro IDE and for Kiro CLI before 3.7.1, also `.kiro/skills/` | The method skill, with the `crisol` CLI |
+| `skills/crisol/` | `.agents/skills/`. For Claude Code, also `.claude/skills/`. For an older Kiro version that does not read `.agents/skills/`, also `.kiro/skills/` | The method skill, with the `crisol` CLI |
 | `skills/crisol-writing/` | The same folders as `skills/crisol/` | The writing rules for the texts of a run |
 | `agents/source/`, two files | The agent folder of your agent product, with the header that the product reads | The two review agents: the analyzer and the reviewer |
 
-The folders `agents/claude-code/`, `agents/grok/`, `agents/kiro/`, and `agents/antigravity/` are examples. Each folder holds the same two agents, with a header that the build wrote for one product. What was tested differs per product: see [What was tested](docs/what-was-tested.md#load-checks).
+The folders `agents/claude-code/`, `agents/grok/`, `agents/kiro/`, and `agents/antigravity/` are examples. Each folder holds the same two agents, with a header that the build wrote for one product. What was tested differs per product: see [What was tested](docs/what-was-tested.md).
 
 ## What you need
 
@@ -23,16 +23,16 @@ The folders `agents/claude-code/`, `agents/grok/`, `agents/kiro/`, and `agents/a
 
 Run every command at the root of the main checkout of your repository, not in a git worktree. In a worktree, `.git` is a file, and the command for `.git/info/exclude` fails.
 
-Clone version 1.1.0 next to your repository. `$METHOD` is the path of that clone in the steps:
+Clone version 1.2.0 next to your repository. `$METHOD` is the path of that clone in the steps:
 
 ```sh
-git clone --branch v1.1.0 https://github.com/Kavori/crisol ../crisol
+git clone --branch v1.2.0 https://github.com/Kavori/crisol ../crisol
 METHOD=../crisol
 ```
 
 ## 1. Copy the method skill and the writing skill
 
-Every installation gets the two skills in `.agents/skills/`. Step 3 makes a second copy in `.claude/skills/` or `.kiro/skills/` for a product that needs one.
+Every installation gets the two skills in `.agents/skills/`. Step 3 makes a second copy for a product that does not read that folder: in `.claude/skills/` for Claude Code, and in `.kiro/skills/` for an older Kiro version.
 
 Each of these folders holds real files that you commit, and no symbolic links. Git on Windows often has the setting `core.symlinks=false`. It then checks out a link as a plain text file, and the agent product finds no skill there.
 
@@ -70,7 +70,7 @@ The rule in `.git/info/exclude` protects a branch whose `.gitignore` is older th
 
 ## 3. Install the two review agents
 
-Copy an example, or write the header yourself. To write it, copy the two files of `agents/source/`, and add the fields that your product reads. Kiro needs a JSON file, so start from its example. Give each agent read tools and a shell, and no edit tool.
+Copy an example, or write the header yourself. To write it, copy the two files of `agents/source/`, and add the fields that your product reads. Kiro needs a JSON file, so start from its example. Give each agent read tools and a shell, and no edit tool. A shell can still write files. The rules of the agent forbid a change to a tracked file, and the list of tools does not block one.
 
 `crisol start` compares the agent files in `.claude/agents/`, `.grok/agents/`, `.kiro/agents/`, and `.agents/agents/` with the examples. If you wrote the header by hand, it reports "differs" for that file, and the run continues.
 
@@ -107,11 +107,11 @@ fi
 mkdir -p .grok/agents
 cp "$METHOD"/agents/grok/*.md .grok/agents/
 
-# Kiro
+# Kiro, the CLI and the IDE
 mkdir -p .kiro/agents
 cp "$METHOD"/agents/kiro/*.json .kiro/agents/
 
-# Kiro CLI before 3.7.1, or the Kiro IDE: also copy the skills
+# Only for an older Kiro version that does not read .agents/skills/, for example Kiro CLI before 3.7.1
 mkdir -p .kiro/skills
 cp -R "$METHOD/skills/crisol" "$METHOD/skills/crisol-writing" .kiro/skills/
 
@@ -124,13 +124,23 @@ If `CLAUDE.md` was a link to a file other than `AGENTS.md`, add a line with `@` 
 
 If you use Claude Code and Grok, do not copy the example for Grok, because Grok also reads `.claude/agents/`.
 
-This table shows what each of the four products reads, and the version that the build of 1.0.0 tested. It is not a promise of support. The statement on Kiro skill folders comes from the documentation of Kiro and was not tested:
+A current Kiro version needs only the agent files. Kiro CLI from version 3.7.1 reads the skills in `.agents/skills/`, and so does the Kiro IDE 1.7.76. Do not add a copy in `.kiro/skills/` for them: with both copies, the IDE lists each skill two times. The documentation of Kiro does not state which IDE version was the first to read `.agents/skills/`. If the "Agent Steering & Skills" panel of your IDE does not list the skill `crisol`, update the IDE or run the block for older versions.
+
+With Kiro CLI, check the two agent files. Each command ends with exit code 0 when the file is valid:
+
+```sh
+kiro-cli agent validate --path .kiro/agents/crisol-analyzer.json
+kiro-cli agent validate --path .kiro/agents/crisol-reviewer.json
+```
+
+This table shows what each product reads, and the version that was tested. The tests of Claude Code and Grok used version 1.0.0, and the tests of Kiro used version 1.1.0. It is not a promise of support:
 
 | Product | Verified with | Where it reads the skills | Instruction file |
 |---|---|---|---|
 | Claude Code | 2.1.355 | `.claude/skills/` | `CLAUDE.md` with the line `@AGENTS.md` |
 | Grok (terminal) | 1.0.112 | `.agents/skills/` | `AGENTS.md` |
-| Kiro CLI | 3.5.0, for the agents only | `.agents/skills/` from version 3.7.1. Before 3.7.1, and in the Kiro IDE, `.kiro/skills/` | `AGENTS.md` |
+| Kiro CLI | 3.14.0 | `.agents/skills/` from version 3.7.1, according to its documentation. Before 3.7.1, `.kiro/skills/` | `AGENTS.md` |
+| Kiro IDE | 1.7.76 | `.agents/skills/`. Older versions, `.kiro/skills/` | `AGENTS.md` |
 | Antigravity | not confirmed | `.agents/skills/` | `AGENTS.md` |
 
 Keep `CLAUDE.md` with the line `@AGENTS.md`, also with Claude Code 2.1.277 or later. According to its documentation, these versions can read `AGENTS.md` directly, but a `CLAUDE.local.md`, or a `CLAUDE.md` in a parent directory, stops that. The line works in these cases too. Use the line and not a symbolic link, because of the Windows setting in step 1.
@@ -141,15 +151,19 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 
 - Grok reads `.agents/skills/` and `.claude/skills/`. With both present, it lists the copy in `.agents/skills/`. Both copies are the same, so either is right.
 - Grok reads agent files from `.grok/agents/` and from `.claude/agents/`, not from `.agents/agents/`. With Claude Code in use, Grok uses the Claude Code agent files, and the repository has no `.grok/agents/` copy of them. The Claude Code and Grok files have the same tools; the Claude Code file also has `model: inherit`.
-- Kiro CLI from version 3.7.1 reads `.kiro/skills/` and `.agents/skills/`. According to its documentation, the copy in `.kiro/skills/` wins when both hold a skill with the same name. An old copy there hides a new one, so an update must replace both copies.
+- Kiro CLI from version 3.7.1 reads `.kiro/skills/` and `.agents/skills/`. When both hold a skill with the same name, the copy in `.kiro/skills/` wins. This was tested with 3.14.0. An old copy there hides a new one, so an update must replace both copies or remove the copy in `.kiro/skills/`.
+- The Kiro IDE 1.7.76 also reads both folders, and its panel lists both copies. Which copy a chat uses was not determined. An installation with two equal copies works.
 - Never keep two different files with one name, for example an old copy next to a new one. Replace a folder whole when you update.
 
 ### What is not confirmed
 
 - Antigravity: `agy agents` (1.6.4) lists nothing, with or without the agent files, so the load of the skills and of the agent files is not confirmed. Check in the app that the skill `crisol` and the agents `crisol-analyzer` and `crisol-reviewer` appear, and that the folder is trusted.
-- Kiro: the skills could not be listed without a chat, so their load is not confirmed. That Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from its documentation, not from a test. The same is true of the rule that `.kiro/skills/` wins. The agent files validate and list with Kiro CLI 3.5.0.
+- Kiro: the tests used Kiro CLI 3.14.0 and the Kiro IDE 1.7.76 on macOS. That Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from its documentation. The versions between 3.7.1 and 3.14.0 were not tested.
+- Kiro CLI in non-interactive mode: nobody is present to approve the specification. In one test run, the agent recorded the request as the approval and continued. Start a run in a session where you can answer. An interactive session of Kiro CLI was not tested separately.
+- Kiro IDE: with the setting "Approve for me", the start of the reviewer ended with an error. A manual "Allow" started it.
 - Grok: that a review agent keeps the tool limits of its file was not tested in a chat. The load of both skills and both agents was checked with `grok inspect`.
-- Model and effort of a review agent: no agent file sets the effort, and the Grok and Kiro files set no model. The Claude Code and Antigravity files set `model: inherit`, so the review agent uses the model of the session. What Grok and Kiro use without a model field, and what effort each product gives a review agent, is not verified. The entry file therefore tells the agent to start each review agent with the model and the effort of its session; where the product has no such setting, the review agent runs with the default of the product.
+- Model and effort of a review agent: no agent file sets the effort, and the Grok and Kiro files set no model. The Claude Code and Antigravity files set `model: inherit`, so the review agent uses the model of the session. In Kiro CLI 3.14.0, the review agents used the model of the session. What Grok uses without a model field, and what effort each product gives a review agent, is not verified. The entry file therefore tells the agent to start each review agent with the model and the effort of its session; where the product has no such setting, the review agent runs with the default of the product.
+- Windows, and the desktop app of Grok Build, were not tested.
 - No other product was tested, and the repository has no example for one.
 
 ## 4. Optional files of the repository
@@ -185,4 +199,10 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 ## Update and removal
 
 - Update: delete the copied folders and files of the method, then copy the new version in the same way. Replace every copy of the skills: `.agents/skills/`, `.claude/skills/`, and `.kiro/skills/`. Delete the old files first. `crisol start` does not report an extra file that an older version left behind.
+- Update of an installation with a copy in `.kiro/skills/`: a current Kiro version does not need that copy, so delete it. Never leave the old version there. Kiro CLI from version 3.7.1 uses that copy and not the new one in `.agents/skills/`. If you keep the copy for an older Kiro version, replace it together with the others. This command deletes only the two skills of the method:
+
+	```sh
+	rm -rf .kiro/skills/crisol .kiro/skills/crisol-writing
+	```
+
 - Removal: delete the copied folders and files of steps 1 and 3, and the two ignore rules. Keep the `@AGENTS.md` line in `CLAUDE.md` when the repository still uses `AGENTS.md`, for example when it was prepared with [Jardin](https://github.com/Kavori/jardin). Without that line, Claude Code can miss the rules in `AGENTS.md`. The summaries in `docs/changes/` stay; they are part of the history of the repository.

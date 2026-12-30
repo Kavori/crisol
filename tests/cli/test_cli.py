@@ -16,7 +16,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 SOURCE_SCRIPT = os.path.join(REPO, "skills", "crisol", "scripts", "crisol")
 CLI_REL = ".agents/skills/crisol/scripts/crisol"
 
-SKILL_MD = "---\nname: crisol\ndescription: test copy\nmetadata:\n  version: \"1.1.0\"\n---\n# Crisol\n"
+SKILL_MD = "---\nname: crisol\ndescription: test copy\nmetadata:\n  version: \"1.2.0\"\n---\n# Crisol\n"
 AGENT_MD = "---\nname: crisol-reviewer\n---\nReviewer.\n"
 
 PAGE = """<html><body>
@@ -157,7 +157,7 @@ class TestStart(Base):
         self.assertEqual(code, 0)
         state = self.repo.state()
         self.assertEqual(state["run"], "demo")
-        self.assertEqual(state["version"], "1.1.0")
+        self.assertEqual(state["version"], "1.2.0")
         self.assertRegex(state["summary"], r"^docs/changes/\d{4}-\d{2}-\d{2}-demo\.md$")
         self.assertIn("Next:", out)
         self.assertIn(CLI_REL + " record-result check health", out)

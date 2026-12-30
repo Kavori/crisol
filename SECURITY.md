@@ -12,7 +12,7 @@ Do not open a public issue for a vulnerability.
 
 ## Supported version
 
-Corrections go into the latest version. This is version 1.1.0.
+Corrections go into the latest version. This is version 1.2.0.
 
 ## What to know before you use Crisol
 
