@@ -16,7 +16,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 SOURCE_SCRIPT = os.path.join(REPO, "skills", "crisol", "scripts", "crisol")
 CLI_REL = ".agents/skills/crisol/scripts/crisol"
 
-SKILL_MD = "---\nname: crisol\ndescription: test copy\nmetadata:\n  version: \"1.0.0\"\n---\n# Crisol\n"
+SKILL_MD = "---\nname: crisol\ndescription: test copy\nmetadata:\n  version: \"1.1.0\"\n---\n# Crisol\n"
 AGENT_MD = "---\nname: crisol-reviewer\n---\nReviewer.\n"
 
 PAGE = """<html><body>
@@ -157,7 +157,7 @@ class TestStart(Base):
         self.assertEqual(code, 0)
         state = self.repo.state()
         self.assertEqual(state["run"], "demo")
-        self.assertEqual(state["version"], "1.0.0")
+        self.assertEqual(state["version"], "1.1.0")
         self.assertRegex(state["summary"], r"^docs/changes/\d{4}-\d{2}-\d{2}-demo\.md$")
         self.assertIn("Next:", out)
         self.assertIn(CLI_REL + " record-result check health", out)
@@ -227,6 +227,21 @@ class TestChecksums(Base):
         mismatches = self.repo.state()["checksums"]["mismatches"]
         self.assertIn("differs: .claude/skills/crisol/SKILL.md", mismatches)
         self.assertNotIn("differs: .agents/skills/crisol/SKILL.md", mismatches)
+
+    def test_every_skill_copy_is_checked(self):
+        for base in [".claude/skills", ".kiro/skills"]:
+            shutil.copytree(self.repo.path(".agents/skills/crisol"), self.repo.path(base, "crisol"))
+        self.repo.cli("start", "demo")
+        sums = self.repo.state()["checksums"]
+        self.assertEqual(sums["mismatches"], [])
+        self.assertEqual(sums["checked"], 7)
+
+    def test_changed_copy_in_kiro_skills_is_recorded(self):
+        shutil.copytree(self.repo.path(".agents/skills/crisol"), self.repo.path(".kiro/skills/crisol"))
+        with open(self.repo.path(".kiro/skills/crisol/SKILL.md"), "a") as handle:
+            handle.write("drift\n")
+        self.repo.cli("start", "demo")
+        self.assertEqual(self.repo.state()["checksums"]["mismatches"], ["differs: .kiro/skills/crisol/SKILL.md"])
 
     def test_missing_file_in_a_product_folder_in_use(self):
         os.remove(self.repo.path(".agents/skills/crisol/SKILL.md"))

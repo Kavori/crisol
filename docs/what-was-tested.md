@@ -4,6 +4,17 @@ This page describes how Crisol 1.0.0 was tested, what the tests showed, and what
 
 In short, one agent session installed the method, and one other session made one short run in Claude Code on a small example product. The run stopped at the commit, as the test planned. Other sessions tested single stages of the method, also in Claude Code. No run was made in Grok, Kiro, or Antigravity. [Load checks](#load-checks) says what was checked for these products.
 
+## Version 1.1.0
+
+Version 1.1.0 has unit tests only. They cover the CLI and the files of this repository. The suite `tests/cli/` has 104 tests, and the suite `tests/repo/` has 22. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
+
+No new agent session ran for version 1.1.0. These changes are therefore not tested in a session:
+
+- An agent can start a run when a person asks. No test shows how an agent product acts on the new description of the skill, or that an agent starts no run on its own initiative.
+- The new commands and rules in `INSTALL.md`. The commands ran in a throwaway repository on macOS, and no agent followed the page. No test ran on Windows.
+
+The rest of this page describes version 1.0.0.
+
 ## How the tests were done
 
 This section describes tests 2 and 3 and the trial.

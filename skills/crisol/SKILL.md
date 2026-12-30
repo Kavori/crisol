@@ -1,14 +1,13 @@
 ---
 name: crisol
-description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it only when the owner starts a run, because a run commits and pushes.
-disable-model-invocation: true
+description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it only when a person asks for a run, and never on your own initiative, because a run commits and pushes.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Crisol
 
-A run delivers one change. It has nine stages and one planned stop, the approval of the specification page. Every change is a run, and each stage is as large as the change: for a fix of two lines, each part of the page is a line or two. The owner starts a run; you are its only author.
+A run delivers one change. It has nine stages and one planned stop, the approval of the specification page. Every change is a run, and each stage is as large as the change: for a fix of two lines, each part of the page is a line or two. Start a run only when the owner asks for one, never on your own initiative; you are its only author.
 
 A run requires a test pair for each behaviour that it adds or fixes. Each test names the behaviour or the defect that it detects; a test that names neither is not written. The key rules of this repository are in `AGENTS.md`, and no other agent relays them to you.
 

@@ -1,4 +1,4 @@
-# Crisol 1.0.0
+# Crisol 1.1.0
 
 Crisol is a specification-driven method for delivering a software change with a coding agent. A run of the method has nine stages and at most one planned stop: the approval of the specification. Before the approval, the agent confirms that the repository is ready, clarifies the request in a discussion with the owner, and sets out a specification page based on that discussion. After the approval, the agent implements the change with test-driven development (TDD) and verifies every acceptance criterion against the running product. It then submits the change to an independent review and opens a merge request.
 
@@ -46,7 +46,7 @@ The following terms have one meaning throughout the document.
 | Term | Definition |
 |---|---|
 | Run | One execution of the method for one change. It starts with the ready check and is complete when the merge request exists. While its worktree exists, the same run also handles review comments |
-| Crisol skill | The text of the method, in the form of one skill that the owner invokes to start a run |
+| Crisol skill | The text of the method, in the form of one skill. A run starts with it when the owner asks |
 | Review agent | An agent that starts with a fresh context, has no edit tool and returns text. The analyzer and the reviewer are the review agents of the method |
 | Ready check | The check that the local environment starts, that the product can be operated and that the tests can execute |
 | Discussion | The exchange between the agent and the owner that precedes the specification |
@@ -87,7 +87,7 @@ The following terms have one meaning throughout the document.
 
 ## Run lifecycle
 
-A run starts when the owner invokes the Crisol skill with a request. The agent must not start a run on its own initiative, because a run commits and pushes. Before `crisol start`, the agent gives the run a worktree and a branch of its own, named after the run, from the default branch. When the session already is in a worktree of its own for this change, the agent uses it and creates no other. A run then passes through nine stages.
+A run starts when the owner asks for one with a request. The owner invokes the Crisol skill, or the agent invokes it because the owner asked. The agent must not start a run on its own initiative, because a run commits and pushes. Before `crisol start`, the agent gives the run a worktree and a branch of its own, named after the run, from the default branch. When the session already is in a worktree of its own for this change, the agent uses it and creates no other. A run then passes through nine stages.
 
 ![The nine stages of a run, with the approval as the one planned stop](../run-lifecycle.svg)
 
@@ -495,7 +495,7 @@ The installation adds the ignore rule in two places. The first is `.gitignore`, 
 
 The summary is the only file of its own that a run adds to the repository. Everything else that a run modifies is part of the change and is committed with it. This includes the code, the tests, and a fact that the run established for the run skill or for a layer document. A change to a layer updates the document of that layer in the same merge request.
 
-In version 1.0.0, the summaries of a repository reside in `docs/changes/`, one file per run, with the date and the name of the run in its name. The page settings reside in `docs/crisol/`, and the standards of a repository in `docs/standards/`.
+In version 1.1.0, the summaries of a repository reside in `docs/changes/`, one file per run, with the date and the name of the run in its name. The page settings reside in `docs/crisol/`, and the standards of a repository in `docs/standards/`.
 
 ### Telemetry
 
@@ -738,19 +738,19 @@ The repository checklist has the following rules.
 1. The repository checklist prevents no run. Two conditions determine whether a run can start, and the ready check examines both: the environment starts and the tests can execute.
 2. An agent or a person can go through the checklist at any time. The result names each item as present, missing or not applicable, and the pass changes no file.
 3. The same pass lists the open lessons and debts of the summaries, with their age. A person who maintains the repository decides which of them are resolved, and a run then changes their prefix to `- done:`.
-4. The installation of the method is manual. A person or an agent copies the files of the version into the repository, the same copy in every repository, and adds the two ignore rules. The default is a copy and not a link. The folder for skills and for agent files differs per agent product, and each version of the method sets it in its installation instructions.
+4. The installation of the method is manual. A person or an agent copies the files of the version into the repository, the same copy in every repository, and adds the two ignore rules. Each place gets a real copy and not a symbolic link, because Git can check out a link as a plain text file on Windows. The folder for skills and for agent files differs per agent product, and each version of the method sets it in its installation instructions.
 
 ## Authoring rules for the method text
 
 This section addresses the people who write and maintain the Crisol skill. The text of the method is one skill: an entry file and reference files. The entry file holds the stages in their order, the rules of every run and the known pitfalls, with the most important instructions first. It has fewer than 500 lines and fewer than 5,000 tokens, because at least one agent product keeps only that much of a skill after the context is compacted.
 
-The description of the skill states what the skill does and when it applies. Only the owner invokes the skill, because a run commits and pushes.
+The description of the skill states what the skill does and when it applies. It also states that an agent starts a run only when a person asks, because a run commits and pushes.
 
 A reference file holds what one stage requires: the page template, the summary template, a standard, or the questions of the reviewer. The entry file names each reference file together with the moment at which the agent reads it. A reference file does not refer to another reference file.
 
 A review agent does not see the skill. Its agent file and each brief therefore name, by a path that the installation sets, one file with the rules that both review agents share. The method calls another skill by its name, or by its path when only a person can start that skill. It does not repeat the text of that skill.
 
-The text of the method names no agent product. The installation instructions of a version name the folder of each product. The CLI holds the same folders as a map, so that `crisol start` can check every installed copy. The instruction file is `AGENTS.md`, and a skill follows the open standard for agent skills. The entry file can carry one field that a single agent product reads, so that only the owner starts a run. The other products ignore it.
+The text of the method names no agent product. The installation instructions of a version name the folder of each product. The CLI holds the same folders as a map, so that `crisol start` can check every installed copy. The instruction file is `AGENTS.md`, and a skill follows the open standard for agent skills.
 
 The two review agents are agent files without an edit tool. Their text is written once. The format of an agent file differs per agent product. Each product in use gets the text in its own format, with the settings that remove its edit tools and that grant a shell where the product allows one.
 
