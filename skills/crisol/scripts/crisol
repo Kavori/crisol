@@ -1,0 +1,1300 @@
+#!/usr/bin/env python3
+"""The crisol CLI: keeps the records of a Crisol run and enforces two rules.
+
+Python 3.9 or later, standard library only. Run it from the root of the
+repository. See `crisol --help` for the commands and the exit codes.
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import unicodedata
+
+WORKDIR = ".crisol"
+STAGES = [
+    "ready-check",
+    "discussion",
+    "specification",
+    "approval",
+    "plan",
+    "implementation",
+    "verification",
+    "review",
+    "delivery",
+]
+AFTER_APPROVAL = ["plan", "implementation", "verification", "review", "delivery"]
+STATUSES = ["passed", "failed", "could-not-run", "not-checked"]
+KINDS = ["check", "criterion"]
+DEFAULT_TIMEOUT = 540
+OUTPUT_TAIL_LINES = 200
+RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+SHA256 = r"[0-9a-f]{64}"
+
+EXIT_OK = 0
+EXIT_REJECTED = 1
+EXIT_USAGE = 2
+EXIT_CANNOT = 3
+
+COULD_NOT_RUN_CODES = {5, 126, 127}
+COULD_NOT_RUN_SIGNS = [
+    ("a command is missing", r"^(?:\S*/)?(?:ba|da)?sh: (?:(?:line )?\d+: )?\S+: (?:command )?not found$"),
+    ("a command is missing", r"^\S+: command not found$"),
+    ("a command is missing", r"^zsh: command not found: \S+$"),
+    ("a Python module is missing", r"^\S*(?i:python)[\d.]*(?:\.exe)?: No module named \S+$"),
+    ("a test file is missing", r"^\S*(?i:python)[\d.]*(?:\.exe)?: can't open file .+: \[Errno 2\] No such file or directory$"),
+    ("a test file has a syntax error", r"^(?:SyntaxError|IndentationError|TabError): .+$"),
+    ("a make target is missing", r"^g?make(?:\[\d+\])?: \*\*\* No rule to make target .+\.\s+Stop\.$"),
+    ("a command is missing", r"^g?make(?:\[\d+\])?: \*\*\* \[.+\] Error 127$"),
+    ("a package script is missing", r"^npm (?:ERR!|error) Missing script: .+$"),
+    ("a Node module is missing", r"^Error: Cannot find module '.+'$"),
+    ("a test path is missing", r"^Could not find '.+'$"),
+    ("the test module could not be loaded", r"^ERROR: \S*\s*\(unittest\.loader\._FailedTest(?:\.\S*)?\)$"),
+    ("the tests could not be collected", r"^(?:!+ )?Interrupted: \d+ errors? during collection(?: !+)?$"),
+    ("the tests could not be collected", r"^ImportError while loading conftest '.+'\.$"),
+    ("no tests ran", r"^Ran 0 tests in \d+\.\d+s$"),
+    ("no tests ran", r"^=+ no tests ran in \d+\.\d+s =+$"),
+    ("the test suite could not start", r"^\s*\u25cf Test suite failed to run$"),
+    ("the build failed", r"^FAIL\s+\S+\s+\[(?:build|setup) failed\]$"),
+    ("the build failed", r"^error: could not compile `.+`.*$"),
+]
+TESTS_RAN = [
+    r"^Ran [1-9]\d* tests? in \d+\.\d+s$",
+    r"^=+ .*\b\d+ (?:failed|passed)\b.* in \d+\.\d+s.* =+$",
+    r"^Tests:\s+.*\b\d+ failed\b",
+    r"^--- FAIL: ",
+    r"^# fail [1-9]\d*$",
+]
+LOAD_FAILURE = "the test module could not be loaded"
+
+SKILL_ROOTS = [".agents/skills", ".claude/skills", ".kiro/skills"]
+AGENT_FOLDERS = {
+    "claude-code": ".claude/agents",
+    "grok": ".grok/agents",
+    "antigravity": ".agents/agents",
+    "kiro": ".kiro/agents",
+}
+
+HELP = """crisol: the records of a Crisol run. Run every command from the root of the repository.
+
+Commands of a run:
+  crisol start <name>
+  crisol stage-done <stage>                  stage: ready-check discussion specification approval
+                                             plan implementation verification review delivery
+  crisol stage-done approval "<owner's words>"
+  crisol status
+  crisol test-fails <id> [--timeout <s>] -- <command>
+  crisol test-passes <id> [--timeout <s>] -- <command>
+  crisol record-result <check|criterion> <id> <status> [<note>]
+                                             status: passed failed could-not-run not-checked
+  crisol record-result check <id> [--timeout <s>] [--note <note>] -- <command>
+  crisol record-decision "<what>" "<why>"
+  crisol record-decision --owner "<owner's words>" "<what changes>"
+Command for the owner:
+  crisol telemetry-collect
+
+A command after -- runs with no input. One argument after -- runs through /bin/sh;
+several run as they are. The default timeout is 540 s. A pair passes only when
+test-fails and test-passes run the same command.
+
+Exit codes: 0 done, also when a failure or a could-not-run result was recorded (read
+the message: a could-not-run result is not the failing half of a pair); 1 rejected
+by an enforced rule; 2 wrong use; 3 the CLI could not complete its own step.
+"""
+
+
+class CliError(Exception):
+    """An error that ends the command with an exit code and a message."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def now():
+    """Return the current time in UTC."""
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def iso(moment):
+    """Return a time as ISO 8601 in UTC, to the second."""
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def stamp(moment):
+    """Return a time in the compact form used in folder names."""
+    return moment.strftime("%Y%m%dT%H%M%SZ")
+
+
+def tsv_escape(text):
+    """Escape a value for one TSV field."""
+    text = "" if text is None else str(text)
+    return (
+        text.replace("\\", "\\\\")
+        .replace("\t", "\\t")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+    )
+
+
+def tsv_unescape(text):
+    """Reverse tsv_escape."""
+    out = []
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\" and i + 1 < len(text):
+            nxt = text[i + 1]
+            out.append({"\\": "\\", "t": "\t", "n": "\n", "r": "\r"}.get(nxt, "\\" + nxt))
+            i += 2
+            continue
+        out.append(char)
+        i += 1
+    return "".join(out)
+
+
+def git(args, cwd):
+    """Run git and return its output, or None when git fails."""
+    try:
+        done = subprocess.run(
+            ["git"] + args,
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            universal_newlines=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    return done.stdout
+
+
+def repo_root():
+    """Return the root of the git worktree that holds the working directory."""
+    out = git(["rev-parse", "--show-toplevel"], os.getcwd())
+    if not out:
+        raise CliError(EXIT_USAGE, "not inside a git repository. Run crisol from the root of the repository.")
+    return out.strip()
+
+
+def skill_dir():
+    """Return the folder of the copy of the skill that holds this script."""
+    return os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+
+def invoked_as(root):
+    """Return the form of the call that the agent used, for the next-call hints."""
+    if os.environ.get("CRISOL_INVOKED_AS"):
+        return os.environ["CRISOL_INVOKED_AS"]
+    script = os.path.abspath(sys.argv[0])
+    try:
+        rel = os.path.relpath(script, root)
+    except ValueError:
+        return script
+    return script if rel.startswith("..") else rel
+
+
+class Run:
+    """The working files of the run in one worktree."""
+
+    def __init__(self, root):
+        self.root = root
+        self.dir = os.path.join(root, WORKDIR)
+        self.state_path = os.path.join(self.dir, "state.json")
+        self.form = invoked_as(root)
+        self.skipped = []
+
+    def call(self, rest):
+        """Return a full command line for a hint."""
+        return self.form + " " + rest
+
+    def exists(self):
+        """Return True when a run is on record in this worktree."""
+        return os.path.exists(self.state_path)
+
+    def load(self):
+        """Read the state file."""
+        try:
+            with open(self.state_path, encoding="utf-8") as handle:
+                state = json.load(handle)
+        except FileNotFoundError:
+            raise CliError(EXIT_USAGE, "no run in this worktree. Next: " + self.call("start <name>"))
+        except (OSError, ValueError) as error:
+            raise CliError(EXIT_CANNOT, "cannot read %s: %s" % (self.state_path, error))
+        if not isinstance(state, dict) or not isinstance(state.get("stages", {}), dict):
+            raise CliError(
+                EXIT_CANNOT,
+                "the state file %s is damaged: it is not a record of a run. Show it to the owner; "
+                "the records of the run are in %s/records.tsv" % (self.state_path, WORKDIR),
+            )
+        return state
+
+    def save(self, state):
+        """Write the state file in one step."""
+        tmp = self.state_path + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump(state, handle, indent=2, ensure_ascii=True)
+                handle.write("\n")
+            os.replace(tmp, self.state_path)
+        except OSError as error:
+            raise CliError(EXIT_CANNOT, "cannot write %s: %s" % (self.state_path, error))
+
+    def append(self, name, fields):
+        """Append one TSV line to a working file."""
+        line = "\t".join(tsv_escape(field) for field in fields) + "\n"
+        try:
+            with open(os.path.join(self.dir, name), "a", encoding="utf-8") as handle:
+                handle.write(line)
+        except OSError as error:
+            raise CliError(EXIT_CANNOT, "cannot write %s: %s" % (name, error))
+
+    def read_tsv(self, name):
+        """Return the lines of a TSV working file as lists of fields."""
+        path = os.path.join(self.dir, name)
+        if not os.path.exists(path):
+            return []
+        rows = []
+        with open(path, "rb") as handle:
+            for number, raw in enumerate(handle, 1):
+                try:
+                    line = raw.decode("utf-8").rstrip("\n")
+                except UnicodeDecodeError:
+                    self.skipped.append("%s line %d is not text and was skipped" % (name, number))
+                    continue
+                if line:
+                    rows.append([tsv_unescape(field) for field in line.split("\t")])
+        return rows
+
+    def record(self, kind, ident, status, code, note, command=None):
+        """Append one record line: time, kind, id, status, exit code, note, command."""
+        text = command_text(command) if command else ""
+        self.append("records.tsv", [iso(now()), kind, ident, status, "-" if code is None else code, note or "", text])
+
+    def event(self, state, note):
+        """Add a note about something that happened to the state."""
+        state.setdefault("events", []).append({"time": iso(now()), "note": note})
+
+    def log_call(self, argv, started, code):
+        """Append one line to the log of calls, when the working directory exists."""
+        if not os.path.isdir(self.dir):
+            return
+        line = {
+            "time": iso(now()),
+            "argv": argv,
+            "cwd": os.getcwd(),
+            "exit": code,
+            "ms": int((time.time() - started) * 1000),
+        }
+        try:
+            with open(os.path.join(self.dir, "calls.jsonl"), "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(line, ensure_ascii=True) + "\n")
+        except OSError:
+            pass
+
+
+def read_version():
+    """Return the version that SKILL.md of this copy states."""
+    path = os.path.join(skill_dir(), "SKILL.md")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        return "unknown"
+    match = re.match(r"---\n(.*?)\n---", text, re.S)
+    if not match:
+        return "unknown"
+    found = re.search(r"^\s*version:\s*[\"']?([^\"'\s]+)", match.group(1), re.M)
+    return found.group(1) if found else "unknown"
+
+
+def file_hash(path):
+    """Return the SHA-256 of a file."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def installed_paths(root, listed):
+    """Map one path of the checksum list to the installed paths that are in use.
+
+    A skill path maps to each skill root that holds that skill, and to the copy
+    that holds this script. An agent path maps to the agent folder of its
+    product when that folder holds a file of the method.
+    """
+    parts = listed.split("/")
+    if len(parts) >= 3 and parts[0] == "skills":
+        name, rest = parts[1], "/".join(parts[2:])
+        roots = [os.path.join(root, r) for r in SKILL_ROOTS]
+        roots.append(os.path.dirname(skill_dir()))
+        seen, paths = set(), []
+        for base in roots:
+            folder = os.path.join(base, name)
+            if not os.path.isdir(folder):
+                continue
+            real = os.path.realpath(folder)
+            if real in seen:
+                continue
+            seen.add(real)
+            paths.append(os.path.join(folder, rest))
+        return paths
+    if len(parts) == 3 and parts[0] == "agents" and parts[1] in AGENT_FOLDERS:
+        return [os.path.join(root, AGENT_FOLDERS[parts[1]], parts[2])]
+    return []
+
+
+def check_checksums(root):
+    """Compare the installed files of the method with the checksum list."""
+    path = os.path.join(skill_dir(), "CHECKSUMS")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = [line.split(None, 1) for line in handle if line.strip()]
+    except OSError:
+        return {"checked": 0, "mismatches": [], "note": "no CHECKSUMS file in the skill"}
+    except ValueError:
+        return {"checked": 0, "mismatches": [], "note": "the CHECKSUMS file is not text"}
+    entries, bad = [], []
+    for number, fields in enumerate(lines, 1):
+        if len(fields) == 2 and re.fullmatch(SHA256, fields[0]) and fields[1].strip():
+            entries.append((fields[0], fields[1].strip()))
+        else:
+            bad.append(number)
+    in_use = {}
+    for product, folder in AGENT_FOLDERS.items():
+        names = [listed.split("/")[2] for _, listed in entries if listed.startswith("agents/%s/" % product)]
+        in_use[product] = any(os.path.exists(os.path.join(root, folder, name)) for name in names)
+    checked, mismatches = 0, []
+    unknown = []
+    for digest, listed in entries:
+        parts = listed.split("/")
+        if parts[0] == "agents" and len(parts) == 3 and not in_use.get(parts[1]):
+            continue
+        if not ((len(parts) >= 3 and parts[0] == "skills") or (len(parts) == 3 and parts[0] == "agents" and parts[1] in AGENT_FOLDERS)):
+            unknown.append(listed)
+            continue
+        for target in installed_paths(root, listed):
+            checked += 1
+            rel = os.path.relpath(target, root)
+            if not os.path.exists(target):
+                mismatches.append("missing: " + rel)
+            elif file_hash(target) != digest:
+                mismatches.append("differs: " + rel)
+    result = {"checked": checked, "mismatches": mismatches}
+    notes = []
+    if bad:
+        notes.append("skipped %d bad lines of CHECKSUMS (lines %s)" % (len(bad), ", ".join(map(str, bad[:5]))))
+    if unknown:
+        notes.append("skipped %d paths of CHECKSUMS that name no installed file (%s)" % (len(unknown), ", ".join(unknown[:3])))
+    if notes:
+        result["note"] = "; ".join(notes)
+    return result
+
+
+def summary_path(root, run_name, moment):
+    """Return a free path for the summary of the run, dated with the local date of the machine."""
+    base = "docs/changes/%s-%s" % (moment.astimezone().strftime("%Y-%m-%d"), run_name)
+    candidate, number = base + ".md", 2
+    while os.path.exists(os.path.join(root, candidate)):
+        candidate = "%s-%d.md" % (base, number)
+        number += 1
+    return candidate
+
+
+def next_call(run, state):
+    """Return the next call for the stage on record."""
+    done = state.get("stages", {})
+    if "ready-check" not in done:
+        return (
+            run.call("record-result check health -- <health command of the run skill>")
+            + ", then "
+            + run.call("record-result check tests -- <test command>")
+            + ", then "
+            + run.call("stage-done ready-check")
+        )
+    for stage in ["discussion", "specification"]:
+        if stage not in done:
+            return run.call("stage-done " + stage)
+    spec = done.get("specification")
+    if isinstance(spec, dict) and spec.get("page") in ("missing", "empty"):
+        return "write the page %s, then %s" % (os.path.relpath(spec_page(run), run.root), run.call("stage-done specification"))
+    if "approval" not in done:
+        return run.call('stage-done approval "<owner\'s words>"') + " after the owner approves"
+    approval = done.get("approval")
+    words = approval.get("words") if isinstance(approval, dict) else None
+    if not isinstance(words, str) or not words.strip() or not approval_on_file(run, words):
+        return run.call('stage-done approval "<owner\'s words>"') + " with the owner's words, to write the record of the approval"
+    if not isinstance(state.get("fingerprint"), dict):
+        return run.call("stage-done specification") + " to take the fingerprint of the approved page"
+    if "implementation" not in done:
+        if "plan" in done:
+            return run.call("test-fails <id> -- <test command>") + ", then " + run.call("stage-done implementation")
+        return (
+            run.call("stage-done plan")
+            + " in a deep run, or "
+            + run.call("test-fails <id> -- <test command>")
+            + ", then "
+            + run.call("stage-done implementation")
+        )
+    if "verification" not in done:
+        return run.call("record-result criterion <AC> <status>") + " for each criterion, then " + run.call("stage-done verification")
+    if "review" not in done:
+        return run.call("stage-done review") + " after the review and the summary"
+    if "delivery" not in done:
+        return run.call("stage-done delivery") + " when the merge request exists"
+    return run.call("stage-done delivery") + " again after each update of the merge request"
+
+
+def missing_before(state, stage):
+    """Return the stages that the order expects before this one and that are missing."""
+    done = state.get("stages", {})
+    index = STAGES.index(stage)
+    missing = []
+    for earlier in STAGES[:index]:
+        if earlier == "plan":
+            continue
+        if earlier == "approval" and stage == "specification":
+            continue
+        if earlier not in done:
+            missing.append(earlier)
+    if stage == "approval":
+        missing = [m for m in missing if m == "ready-check"]
+    return missing
+
+
+def spec_page(run):
+    """Return the path of the specification page."""
+    return os.path.join(run.dir, "spec.html")
+
+
+def fingerprint(path):
+    """Return the SHA-256 of the page, with line endings made LF."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def page_state(run):
+    """Return "ok", "missing" or "empty" for the specification page."""
+    page = spec_page(run)
+    if not os.path.exists(page):
+        return "missing"
+    return "ok" if os.path.getsize(page) > 0 and open(page, "rb").read().strip() else "empty"
+
+
+def take_fingerprint(run, state, at):
+    """Store the fingerprint of the page, or record why it is missing."""
+    page = spec_page(run)
+    if not os.path.exists(page):
+        run.event(state, "no fingerprint at %s: %s is missing" % (at, os.path.relpath(page, run.root)))
+        return None
+    value = fingerprint(page)
+    state["fingerprint"] = {"sha256": value, "time": iso(now()), "at": at}
+    return value
+
+
+def approval_on_file(run, words):
+    """Return True when the append-only approval file holds these words."""
+    return any(len(row) >= 2 and row[1] == words for row in run.read_tsv("approvals.tsv"))
+
+
+def require_approval(run, state, what):
+    """Enforced rule 1: reject unless the record of the approval holds the owner's words and a fingerprint.
+
+    The page itself is not read again: a page that is deleted or changed after the
+    approval is recorded by page_check and never rejected.
+    """
+    done = state.get("stages", {})
+    approval = done.get("approval")
+    words = approval.get("words") if isinstance(approval, dict) else None
+    if not isinstance(words, str) or not words.strip() or not approval_on_file(run, words):
+        raise CliError(
+            EXIT_REJECTED,
+            "rejected: %s needs an approval on record. Obtain the approval in the conversation, then run: %s"
+            % (what, run.call('stage-done approval "<owner\'s words>"')),
+        )
+    spec = done.get("specification")
+    if not isinstance(spec, dict) or spec.get("page") in ("missing", "empty"):
+        raise CliError(
+            EXIT_REJECTED,
+            "rejected: %s needs the specification on record. Write the page, then run: %s"
+            % (what, run.call("stage-done specification")),
+        )
+    stored = state.get("fingerprint")
+    if not isinstance(stored, dict) or not re.fullmatch(SHA256, str(stored.get("sha256", ""))):
+        raise CliError(
+            EXIT_REJECTED,
+            "rejected: %s needs the fingerprint of the approved page, and none is on record. "
+            "With the page in place, run: %s" % (what, run.call("stage-done specification")),
+        )
+
+
+def page_check(run, state):
+    """Record a page that differs from its fingerprint or is missing; return a note or None."""
+    stored = state.get("fingerprint")
+    if not isinstance(stored, dict):
+        return None
+    page = spec_page(run)
+    condition = page_state(run)
+    if condition != "ok":
+        note = "the page %s is %s" % (os.path.relpath(page, run.root), condition)
+    else:
+        current = fingerprint(page)
+        if current == stored.get("sha256"):
+            return None
+        note = "the page differs from the fingerprint %s: now %s" % (str(stored.get("sha256"))[:12], current[:12])
+    if not any(e.get("note") == note for e in state.get("events", [])):
+        run.event(state, note)
+    return note
+
+
+class Stopped(Exception):
+    """The CLI received a signal that ends it while a child runs."""
+
+
+STOP = {"armed": False, "pending": None}
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+
+
+def on_stop(signum, frame):
+    """Turn a stop signal into an exception once the child runs, so that the child is stopped and the call is recorded."""
+    if STOP["armed"]:
+        raise Stopped(signum)
+    STOP["pending"] = signum
+
+
+def command_text(command):
+    """Return the command of a record as one line of shell text."""
+    return command[0] if len(command) == 1 else " ".join(shlex.quote(part) for part in command)
+
+
+def run_command(run, command, timeout, label):
+    """Run a child command with no input and a timeout; return (status, code, log path)."""
+    if not command:
+        raise CliError(EXIT_USAGE, "no command after --")
+    out_dir = os.path.join(run.dir, "output")
+    os.makedirs(out_dir, exist_ok=True)
+    base = "%s-%s" % (stamp(now()), re.sub(r"[^A-Za-z0-9._-]", "_", label))
+    log_path = os.path.join(out_dir, base + ".log")
+    serial = 1
+    while os.path.exists(log_path):
+        serial += 1
+        log_path = os.path.join(out_dir, "%s-%d.log" % (base, serial))
+    argv = ["/bin/sh", "-c", command[0]] if len(command) == 1 else command
+    previous = {sig: signal.signal(sig, on_stop) for sig in STOP_SIGNALS}
+    try:
+        proc = subprocess.Popen(
+            argv,
+            cwd=run.root,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    except OSError as error:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+        with open(log_path, "w", encoding="utf-8") as handle:
+            handle.write("could not start: %s\n" % error)
+        return "could-not-run", None, log_path, "could not start: %s" % error.strerror
+    stopped = None
+    try:
+        STOP["armed"] = True
+        if STOP["pending"] is not None:
+            raise Stopped(STOP["pending"])
+        output, _ = proc.communicate(timeout=timeout)
+        timed_out = False
+    except (subprocess.TimeoutExpired, Stopped) as reason:
+        timed_out = True
+        if isinstance(reason, Stopped):
+            stopped = reason.args[0]
+            for sig in previous:
+                signal.signal(sig, signal.SIG_IGN)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(proc.pid, sig)
+            except OSError:
+                pass
+            try:
+                output, _ = proc.communicate(timeout=5)
+                break
+            except subprocess.TimeoutExpired:
+                output = b""
+    STOP["armed"] = False
+    if stopped is None:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    text = (output or b"").decode("utf-8", "replace")
+    with open(log_path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    code = proc.returncode
+    if stopped is not None:
+        return "could-not-run", code, log_path, "the CLI was stopped by signal %d; the test was stopped" % stopped
+    if timed_out:
+        return "could-not-run", code, log_path, "timeout after %d s" % timeout
+    if code == 0:
+        return "passed", code, log_path, ""
+    if code < 0 or code >= 128 or code in COULD_NOT_RUN_CODES:
+        return "could-not-run", code, log_path, "exit code %d" % code
+    meaning, line = could_not_run_sign(text)
+    if meaning:
+        return "could-not-run", code, log_path, "%s: %s" % (meaning, line[:160])
+    return "failed", code, log_path, ""
+
+
+def could_not_run_sign(text):
+    """Return (meaning, line) of the sign of a run that could not run, or (None, None).
+
+    A sign matches a whole line of the output as a runner or a shell prints it, never
+    an indented source line. When the summary of a runner shows that tests ran, only
+    a test module that could not be loaded counts.
+    """
+    lines = [line.rstrip("\r") for line in text.splitlines()[-OUTPUT_TAIL_LINES:]]
+    ran = any(re.match(pattern, line) for pattern in TESTS_RAN for line in lines)
+    for line in lines:
+        for meaning, pattern in COULD_NOT_RUN_SIGNS:
+            if ran and meaning != LOAD_FAILURE:
+                continue
+            if re.match(pattern, line):
+                return meaning, line.strip()
+    if not ran:
+        line = load_traceback(lines)
+        if line:
+            return "a test module raised an error while it was loaded", line
+    return None, None
+
+
+def load_traceback(lines):
+    """Return the exception line when the output ends in a Python traceback from the load of a module.
+
+    The traceback is from a load when the error was raised by module-level code
+    (the last frame is "<module>") or when a frame is an import. An AssertionError
+    is a failing test, not a load.
+    """
+    starts = [number for number, line in enumerate(lines) if line == "Traceback (most recent call last):"]
+    if not starts:
+        return None
+    frames, exception, tail = [], None, []
+    for line in lines[starts[-1] + 1:]:
+        if exception is not None:
+            if line.strip():
+                tail.append(line)
+            continue
+        match = re.match(r'^  File ".*", line \d+, in (\S+)$', line)
+        if match:
+            frames.append([match.group(1), ""])
+        elif line.startswith("    ") and frames and not frames[-1][1]:
+            frames[-1][1] = line.strip()
+        elif re.match(r"^[A-Za-z_][\w.]*(?::\s.*)?$", line):
+            exception = line
+    if exception is None or tail or not frames:
+        return None
+    if exception.split(":", 1)[0].split(".")[-1] == "AssertionError":
+        return None
+    imports = any(re.match(r"^(?:import |from \S+ import )|.*\b(?:__import__|import_module)\(", code) for _, code in frames)
+    if frames[-1][0] == "<module>" or imports:
+        return exception.strip()
+    return None
+
+
+def split_command(args):
+    """Split options before -- from the command after it."""
+    if "--" not in args:
+        return args, []
+    index = args.index("--")
+    return args[:index], args[index + 1:]
+
+
+def take_option(options, name, default=None):
+    """Remove an option with a value from a list and return the value."""
+    if name in options:
+        index = options.index(name)
+        if index + 1 >= len(options):
+            raise CliError(EXIT_USAGE, "%s needs a value" % name)
+        value = options[index + 1]
+        del options[index:index + 2]
+        return value
+    return default
+
+
+def parse_timeout(options):
+    """Return the timeout in seconds from the options."""
+    value = take_option(options, "--timeout", str(DEFAULT_TIMEOUT))
+    try:
+        seconds = int(value)
+    except ValueError:
+        raise CliError(EXIT_USAGE, "--timeout needs a whole number of seconds")
+    if seconds <= 0:
+        raise CliError(EXIT_USAGE, "--timeout needs a number above 0")
+    return seconds
+
+
+def normalize_status(text):
+    """Return one of the four result statuses, or None."""
+    value = text.strip().lower().replace(" ", "-").replace("_", "-")
+    return value if value in STATUSES else None
+
+
+def normalize_criterion(text):
+    """Return a criterion id in the form AC<n>."""
+    match = re.fullmatch(r"\s*(?:ac)?\s*(\d+)\s*", text, re.I)
+    return "AC%d" % int(match.group(1)) if match else text.strip()
+
+
+def cmd_start(run, args):
+    """Start the record of the run."""
+    if len(args) != 1:
+        raise CliError(EXIT_USAGE, "usage: " + run.call("start <name>"))
+    name = args[0]
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+        raise CliError(EXIT_USAGE, "a run name holds letters, digits, '.', '_' and '-', and starts with a letter or a digit")
+    if run.exists():
+        state = run.load()
+        if state.get("run") != name:
+            raise CliError(
+                EXIT_USAGE,
+                "this worktree already holds the run %s. One worktree holds one run. Next: %s"
+                % (state.get("run"), next_call(run, state)),
+            )
+        return "run %s exists, started %s. Next: %s" % (name, state.get("started"), next_call(run, state))
+    try:
+        os.makedirs(run.dir, exist_ok=True)
+    except OSError as error:
+        raise CliError(EXIT_CANNOT, "cannot create %s: %s" % (run.dir, error))
+    moment = now()
+    state = {
+        "run": name,
+        "started": iso(moment),
+        "start_stamp": stamp(moment),
+        "version": read_version(),
+        "summary": summary_path(run.root, name, moment),
+        "stages": {},
+        "events": [],
+    }
+    try:
+        state["checksums"] = check_checksums(run.root)
+    except OSError as error:
+        state["checksums"] = {"checked": 0, "mismatches": [], "note": "checksum check failed: %s" % error}
+    if git(["check-ignore", "-q", WORKDIR + "/state.json"], run.root) is None:
+        run.event(state, "%s/ is not ignored by git" % WORKDIR)
+    run.save(state)
+    sums = state["checksums"]
+    if sums.get("mismatches"):
+        check = "%d checksum mismatches recorded (%s)" % (len(sums["mismatches"]), "; ".join(sums["mismatches"][:3]))
+    elif sums.get("note") and not sums.get("checked"):
+        check = sums["note"]
+    else:
+        check = "%d files match the checksums" % sums.get("checked", 0)
+    if sums.get("note") and sums.get("checked"):
+        check += "; " + sums["note"]
+        run.event(state, sums["note"])
+        run.save(state)
+    return "started run %s, Crisol %s, %s. Summary: %s. Next: %s" % (
+        name,
+        state["version"],
+        check,
+        state["summary"],
+        next_call(run, state),
+    )
+
+
+def page_criteria(run):
+    """Return the criterion numbers of the specification page, from the markup of each number."""
+    page = spec_page(run)
+    if not os.path.exists(page):
+        return set()
+    with open(page, encoding="utf-8", errors="replace") as handle:
+        html = handle.read()
+    pattern = r'<span[^>]*class="[^"]*\bid\b[^"]*"[^>]*>\s*AC\s*(\d+)\s*</span>'
+    return {int(n) for n in re.findall(pattern, html)}
+
+
+def added_criteria_check(run, state):
+    """Record each criterion above the page with no owner decision after the approval; return the notes.
+
+    Such a criterion counts as added. It is never rejected: the CLI records an event
+    once and reports it.
+    """
+    numbers = page_criteria(run)
+    if not numbers:
+        return []
+    approval = state.get("stages", {}).get("approval")
+    since = approval.get("time", "") if isinstance(approval, dict) else ""
+    decided = any(len(row) >= 1 and row[0] >= since for row in run.read_tsv("owner-decisions.tsv"))
+    if decided:
+        return []
+    added = set()
+    for row in run.read_tsv("records.tsv"):
+        if len(row) >= 3 and row[1] == "criterion":
+            match = re.fullmatch(r"AC(\d+)", normalize_criterion(row[2]))
+            if match and int(match.group(1)) > max(numbers):
+                added.add(int(match.group(1)))
+    notes = []
+    for number in sorted(added):
+        note = "criterion AC%d was added with no decision of the owner on record after the approval" % number
+        if not any(e.get("note") == note for e in state.get("events", [])):
+            run.event(state, note)
+        notes.append(note)
+    return notes
+
+
+def write_count(run, state):
+    """Write the count line into the summary; return (message, ok)."""
+    page = spec_page(run)
+    numbers = page_criteria(run)
+    latest = {}
+    for row in run.read_tsv("records.tsv"):
+        if len(row) >= 4 and row[1] == "criterion":
+            ident = normalize_criterion(row[2])
+            latest[ident] = row[3]
+            match = re.fullmatch(r"AC(\d+)", ident)
+            if match and numbers and int(match.group(1)) > max(numbers):
+                numbers.add(int(match.group(1)))
+    if not numbers:
+        return "no criterion found in %s" % os.path.relpath(page, run.root), False
+    total = len(numbers)
+    verified = sum(1 for n in numbers if latest.get("AC%d" % n) == "passed")
+    path = os.path.join(run.root, state["summary"])
+    if not os.path.exists(path):
+        return "the summary %s does not exist" % state["summary"], False
+    with open(path, encoding="utf-8") as handle:
+        lines = handle.read().split("\n")
+    marker = None
+    for index, line in enumerate(lines):
+        match = re.match(r"\s*<!--\s*crisol:count\s+(.*?)\s*-->\s*$", line)
+        if match:
+            marker = (index, match.group(1))
+            break
+    if marker is None:
+        return "the summary has no line <!-- crisol:count ... -->", False
+    index, template = marker
+    if "{verified}" not in template or "{total}" not in template:
+        return "the count marker needs {verified} and {total}", False
+    rendered = template.replace("{verified}", str(verified)).replace("{total}", str(total))
+    pattern = re.escape(template).replace(re.escape("{verified}"), r"\d+").replace(re.escape("{total}"), r"\d+")
+    if index + 1 < len(lines) and re.fullmatch(pattern, lines[index + 1]):
+        lines[index + 1] = rendered
+    else:
+        lines.insert(index + 1, rendered)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines))
+    state["count"] = {"verified": verified, "total": total, "time": iso(now())}
+    note = "count written: %d of %d" % (verified, total)
+    if verified == 0:
+        note += ". No criterion passed: part 1 of the summary states that first"
+    return note, True
+
+
+def safe_folder_name(name):
+    """Return a name for a folder of the telemetry copy, made of letters, digits, dots, dashes and underscores."""
+    plain = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode("ascii")
+    plain = re.sub(r"[^A-Za-z0-9._-]+", "-", plain).strip(".-")
+    return plain or "repository"
+
+
+def telemetry_base(repo_root_path):
+    """Return the telemetry directory; a relative one is taken from the root of the repository."""
+    value = os.path.expanduser(os.environ.get("CRISOL_TELEMETRY_DIR"))
+    return os.path.realpath(os.path.join(repo_root_path, value))
+
+
+def telemetry_copy(run_dir, repo_root_path, start_stamp, run_name):
+    """Copy a working directory to the telemetry folder; return the target or raise OSError."""
+    base = telemetry_base(repo_root_path)
+    repo_name = safe_folder_name(os.path.basename(repo_root_path))
+    for value in (start_stamp, run_name):
+        if not isinstance(value, str) or not re.fullmatch(RUN_NAME, value):
+            raise OSError("refused: %r is not a valid name for a telemetry copy" % (value,))
+    target = os.path.realpath(os.path.join(base, repo_name, "%s-%s" % (start_stamp, run_name)))
+    if os.path.dirname(os.path.dirname(target)) != base:
+        raise OSError("refused: %s is outside the telemetry directory %s" % (target, base))
+    if os.path.exists(target):
+        shutil.rmtree(target)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    shutil.copytree(run_dir, target, symlinks=True)
+    return target
+
+
+def main_worktree(root):
+    """Return the path of the main worktree of the clone."""
+    out = git(["worktree", "list", "--porcelain"], root) or ""
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            return line[len("worktree "):]
+    return root
+
+
+def cmd_stage_done(run, args):
+    """Record that a stage is complete."""
+    if not args:
+        raise CliError(EXIT_USAGE, "usage: " + run.call("stage-done <stage>") + ". Stages: " + " ".join(STAGES))
+    stage = args[0]
+    if stage not in STAGES:
+        raise CliError(EXIT_USAGE, "unknown stage %s. Stages: %s" % (stage, " ".join(STAGES)))
+    state = run.load()
+    done = state.setdefault("stages", {})
+    if stage == "approval":
+        words = " ".join(args[1:]).strip()
+        if not words:
+            raise CliError(
+                EXIT_REJECTED,
+                "rejected: the approval needs the owner's words. Obtain the approval in the conversation, then run: %s"
+                % run.call('stage-done approval "<owner\'s words>"'),
+            )
+    elif len(args) > 1:
+        raise CliError(EXIT_USAGE, "stage-done %s takes no further argument" % stage)
+    if stage in AFTER_APPROVAL:
+        require_approval(run, state, "stage-done " + stage)
+    notes = []
+    approval = done.get("approval") if isinstance(done.get("approval"), dict) else None
+    stored = approval.get("words") if approval and isinstance(approval.get("words"), str) and approval.get("words").strip() else None
+    again = (
+        (stage == "specification" and isinstance(done.get(stage), dict)
+         and (done[stage].get("page") in ("missing", "empty") or (approval and "fingerprint" not in state)))
+        or (stage == "approval" and stage in done
+            and ("fingerprint" not in state or not stored or not approval_on_file(run, stored)))
+    )
+    if stage in done and stage not in ("review", "delivery") and not again:
+        if stage == "approval" and words != done["approval"].get("words"):
+            run.event(state, "a second approval was not recorded: %s" % words)
+            run.save(state)
+            return "the approval is on record since %s, with the first words. Next: %s" % (
+                done["approval"]["time"],
+                next_call(run, state),
+            )
+        return "stage %s is on record since %s. Next: %s" % (stage, done[stage]["time"], next_call(run, state))
+    missing = missing_before(state, stage)
+    entry = done.get(stage) or {"time": iso(now())}
+    if missing and stage not in done:
+        entry["note"] = "out of order: missing " + ", ".join(missing)
+        run.event(state, "stage-done %s before %s" % (stage, ", ".join(missing)))
+        notes.append("recorded out of order, missing " + ", ".join(missing))
+    done[stage] = entry
+    code = EXIT_OK
+    if stage == "specification":
+        condition = page_state(run)
+        if condition == "ok":
+            entry.pop("page", None)
+            if "approval" in done and "fingerprint" not in state:
+                value = take_fingerprint(run, state, "specification")
+                notes.append("fingerprint %s" % value[:12])
+        else:
+            entry["page"] = condition
+            rel = os.path.relpath(spec_page(run), run.root)
+            run.event(state, "stage-done specification: the page %s is %s" % (rel, condition))
+            notes.append(
+                "the page %s is %s, so the specification is not complete. Write the page, then call %s again"
+                % (rel, condition, run.call("stage-done specification"))
+            )
+    if stage == "approval":
+        if not stored:
+            entry["words"] = words
+        elif words != stored:
+            run.event(state, "a second approval was not recorded: %s" % words)
+        if not approval_on_file(run, entry["words"]):
+            if stored:
+                run.event(state, "the line of the approval was missing from approvals.tsv and was written again")
+                notes.append("the approval line is written again")
+            run.append("approvals.tsv", [entry["time"], entry["words"]])
+        spec = done.get("specification")
+        if "fingerprint" in state:
+            pass
+        elif isinstance(spec, dict) and spec.get("page") not in ("missing", "empty") and page_state(run) == "ok":
+            value = take_fingerprint(run, state, "approval")
+            notes.append("fingerprint %s" % value[:12])
+        else:
+            notes.append(
+                "no fingerprint: the specification and its page are not on record. Write the page, then call %s"
+                % run.call("stage-done specification")
+            )
+    if stage in ("review", "delivery"):
+        changed = page_check(run, state)
+        if changed:
+            notes.append(changed)
+        notes.extend(added_criteria_check(run, state))
+    if stage == "review":
+        message, ok = write_count(run, state)
+        if ok:
+            notes.append(message)
+        else:
+            run.event(state, "count not written: " + message)
+            notes.append("count not written: %s. Write the count by hand and add a line to part 5" % message)
+            code = EXIT_CANNOT
+    if stage == "delivery":
+        if os.environ.get("CRISOL_TELEMETRY_DIR"):
+            try:
+                target = telemetry_copy(
+                    run.dir,
+                    main_worktree(run.root),
+                    state.get("start_stamp", "unknown"),
+                    state.get("run", "run"),
+                )
+                notes.append("telemetry copy in %s" % target)
+            except OSError as error:
+                run.event(state, "telemetry copy failed: %s" % error)
+                notes.append("telemetry copy failed and was recorded")
+    run.save(state)
+    text = "recorded %s" % stage
+    if notes:
+        text += " (" + "; ".join(notes) + ")"
+    raise_or = text + ". Next: " + next_call(run, state)
+    if code != EXIT_OK:
+        raise CliError(code, raise_or)
+    return raise_or
+
+
+def cmd_status(run, args):
+    """Print the stage on record and the next call."""
+    state = run.load()
+    done = state.get("stages", {})
+    last = None
+    for stage in STAGES:
+        if stage in done:
+            last = stage
+    parts = ["run %s" % state.get("run"), "last stage %s" % (last or "none")]
+    gaps = [s for s in STAGES[: STAGES.index(last) + 1] if s not in done and s != "plan"] if last else []
+    if last and "approval" not in done and STAGES.index(last) > STAGES.index("approval"):
+        gaps.append("approval")
+    if gaps:
+        parts.append("missing " + ", ".join(sorted(set(gaps), key=STAGES.index)))
+    changed = page_check(run, state)
+    if changed:
+        parts.append(changed)
+    added = added_criteria_check(run, state)
+    parts.extend(added)
+    if changed or added:
+        run.save(state)
+    return "; ".join(parts) + ". Next: " + next_call(run, state)
+
+
+def pair_state(run, ident):
+    """Return (passed, reason): a pair passes when the last failing half and a later passing half ran one command."""
+    failing, passing = None, None
+    for row in run.read_tsv("records.tsv"):
+        if len(row) < 4 or row[2] != ident:
+            continue
+        command = row[6] if len(row) > 6 else ""
+        if row[1] == "test-fails":
+            failing, passing = (row[3], command), None
+        elif row[1] == "test-passes":
+            passing = (row[3], command)
+    if not failing or failing[0] != "failed":
+        return False, "the pair has no failing half, so it has not passed"
+    if not passing or passing[0] != "passed":
+        return False, "the pair has not passed"
+    if passing[1] != failing[1]:
+        return False, "the commands differ (failing half: %s; passing half: %s), so the pair has not passed. Run the same command in both halves" % (failing[1], passing[1])
+    return True, "the pair has passed"
+
+
+def cmd_test(run, args, kind):
+    """Run a test command and record one half of a pair."""
+    options, command = split_command(args)
+    timeout = parse_timeout(options)
+    if len(options) != 1 or not command:
+        raise CliError(EXIT_USAGE, "usage: " + run.call("%s <id> -- <command>" % kind))
+    ident = options[0]
+    state = run.load()
+    require_approval(run, state, kind)
+    status, code, log_path, note = run_command(run, command, timeout, kind + "-" + ident)
+    output = os.path.relpath(log_path, run.root)
+    if kind == "test-fails":
+        if status == "passed":
+            raise CliError(
+                EXIT_REJECTED,
+                "rejected: the test %s passes, so it is not a failing half. Correct the test so that it fails "
+                "before the code exists, then call again. Output: %s" % (ident, output),
+            )
+        run.record(kind, ident, status, code, note, command)
+        if note.startswith("the CLI was stopped"):
+            raise CliError(EXIT_CANNOT, "recorded %s could-not-run (%s). Output: %s" % (ident, note, output))
+        if status == "could-not-run":
+            return (
+                "recorded %s could-not-run (%s). This is not the failing half of a pair. Make the test run and fail "
+                "on its assertion, then call again. Output: %s" % (ident, note, output)
+            )
+        return "recorded the failing half of %s. Output: %s. Next: write the code, then %s" % (
+            ident,
+            output,
+            run.call("test-passes %s -- <command>" % ident),
+        )
+    run.record(kind, ident, status, code, note, command)
+    if note.startswith("the CLI was stopped"):
+        raise CliError(EXIT_CANNOT, "recorded %s could-not-run (%s). Output: %s" % (ident, note, output))
+    passed, reason = pair_state(run, ident)
+    if passed:
+        return "recorded the passing half of %s; the pair has passed. Output: %s" % (ident, output)
+    if status == "passed":
+        if "commands differ" in reason:
+            run.event(state, "pair %s: %s" % (ident, reason))
+            run.save(state)
+        return "recorded %s passed, but %s. Output: %s" % (ident, reason, output)
+    return "recorded %s %s%s; the pair has not passed. Output: %s" % (
+        ident,
+        status,
+        " (%s)" % note if note else "",
+        output,
+    )
+
+
+def cmd_record_result(run, args):
+    """Record the result of a check or a criterion."""
+    options, command = split_command(args)
+    if "--" in args:
+        timeout = parse_timeout(options)
+        note = take_option(options, "--note", "")
+        if len(options) != 2 or options[0] != "check" or not command:
+            raise CliError(EXIT_USAGE, "usage: " + run.call("record-result check <id> -- <command>"))
+        run.load()
+        ident = options[1]
+        status, code, log_path, detail = run_command(run, command, timeout, "check-" + ident)
+        full = "; ".join(part for part in [detail, note] if part)
+        run.record("check", ident, status, code, full, command)
+        return "recorded check %s %s%s. Output: %s" % (
+            ident,
+            status,
+            " (%s)" % detail if detail else "",
+            os.path.relpath(log_path, run.root),
+        )
+    if len(args) not in (3, 4):
+        raise CliError(
+            EXIT_USAGE,
+            "usage: " + run.call("record-result <check|criterion> <id> <status> [<note>]") + ". Statuses: " + " ".join(STATUSES),
+        )
+    kind, ident, status_text = args[0], args[1], args[2]
+    note = args[3] if len(args) == 4 else ""
+    if kind not in KINDS:
+        raise CliError(EXIT_USAGE, "the kind is check or criterion")
+    status = normalize_status(status_text)
+    if status is None:
+        raise CliError(EXIT_USAGE, "unknown status %s. Statuses: %s" % (status_text, " ".join(STATUSES)))
+    if kind == "criterion":
+        ident = normalize_criterion(ident)
+    state = run.load()
+    run.record(kind, ident, status, None, note)
+    message = "recorded %s %s %s" % (kind, ident, status)
+    if kind == "criterion":
+        added = [n for n in added_criteria_check(run, state) if n.startswith("criterion %s " % ident)]
+        if added:
+            run.save(state)
+            message += ". Note: " + "; ".join(added)
+    return message
+
+
+def cmd_record_decision(run, args):
+    """Add one line to the list of the agent's or the owner's decisions."""
+    owner = bool(args) and args[0] == "--owner"
+    rest = args[1:] if owner else args
+    if len(rest) != 2 or not rest[0].strip() or not rest[1].strip():
+        usage = 'record-decision --owner "<owner\'s words>" "<what changes>"' if owner else 'record-decision "<what>" "<why>"'
+        raise CliError(EXIT_USAGE, "usage: " + run.call(usage))
+    run.load()
+    name = "owner-decisions.tsv" if owner else "decisions.tsv"
+    for row in run.read_tsv(name):
+        if row[1:3] == rest:
+            return "this decision is already on record"
+    run.append(name, [iso(now())] + rest)
+    return "recorded the %s decision" % ("owner's" if owner else "agent's")
+
+
+def cmd_telemetry_collect(root):
+    """Copy the working directory of every worktree of the clone."""
+    if not os.environ.get("CRISOL_TELEMETRY_DIR"):
+        return "telemetry is off: CRISOL_TELEMETRY_DIR is not set, so nothing was copied"
+    out = git(["worktree", "list", "--porcelain"], root) or ""
+    worktrees = [line[len("worktree "):] for line in out.splitlines() if line.startswith("worktree ")]
+    main_root = worktrees[0] if worktrees else root
+    copied, failed = 0, 0
+    for tree in worktrees:
+        other = Run(tree)
+        if not other.exists():
+            continue
+        try:
+            state = other.load()
+            telemetry_copy(other.dir, main_root, state.get("start_stamp", "unknown"), state.get("run", "run"))
+            copied += 1
+        except (OSError, CliError) as error:
+            failed += 1
+            try:
+                state = other.load()
+                other.event(state, "telemetry copy failed: %s" % error)
+                other.save(state)
+            except CliError:
+                pass
+    text = "copied %d runs to %s" % (copied, telemetry_base(main_root))
+    if failed:
+        text += "; %d copies failed and were recorded" % failed
+    return text
+
+
+def main(argv):
+    """Run one command and return its exit code."""
+    started = time.time()
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        sys.stdout.write(HELP)
+        return EXIT_OK if argv else EXIT_USAGE
+    argv = [arg.encode("utf-8", "surrogateescape").decode("utf-8", "replace") for arg in argv]
+    run = None
+    code = EXIT_OK
+    try:
+        root = repo_root()
+        run = Run(root)
+        command, args = argv[0], argv[1:]
+        if command == "start":
+            message = cmd_start(run, args)
+        elif command == "stage-done":
+            message = cmd_stage_done(run, args)
+        elif command == "status":
+            message = cmd_status(run, args)
+        elif command in ("test-fails", "test-passes"):
+            message = cmd_test(run, args, command)
+        elif command == "record-result":
+            message = cmd_record_result(run, args)
+        elif command == "record-decision":
+            message = cmd_record_decision(run, args)
+        elif command == "telemetry-collect":
+            message = cmd_telemetry_collect(root)
+        else:
+            raise CliError(EXIT_USAGE, "unknown command %s. Run %s --help" % (command, run.form))
+        print(message)
+    except CliError as error:
+        code = error.code
+        stream = sys.stdout if code == EXIT_CANNOT and error.message.startswith("recorded") else sys.stderr
+        print(error.message, file=stream)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError, UnicodeError) as error:
+        code = EXIT_CANNOT
+        form = run.form if run is not None else "crisol"
+        print(
+            "the CLI could not complete its step: %s: %s. What the step wrote before the error stays in .crisol/. "
+            "Show this to the owner; next, check the run with: %s status" % (type(error).__name__, error, form),
+            file=sys.stderr,
+        )
+    if run is not None and run.skipped and run.exists():
+        try:
+            state = run.load()
+            for note in dict.fromkeys(run.skipped):
+                if not any(e.get("note") == note for e in state.get("events", [])):
+                    run.event(state, note)
+            run.save(state)
+            print("note: " + "; ".join(dict.fromkeys(run.skipped)), file=sys.stderr)
+        except (CliError, OSError, ValueError):
+            pass
+    if run is not None:
+        run.log_call(argv, started, code)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

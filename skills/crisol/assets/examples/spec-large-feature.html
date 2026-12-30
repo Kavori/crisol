@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Spec: gift cards</title>
+<style>
+:root {
+  --field-deep: color-mix(in srgb, var(--field) 70%, var(--sheet-ink));
+  --on-field-soft: color-mix(in srgb, var(--on-field) 76%, var(--field));
+  --muted: color-mix(in srgb, var(--ink) 66%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --rule: color-mix(in srgb, var(--ink) 30%, var(--paper));
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--paper));
+  --sheet-muted: color-mix(in srgb, var(--sheet-ink) 62%, var(--sheet));
+  --sheet-faint: color-mix(in srgb, var(--sheet-ink) 42%, var(--sheet));
+  --sheet-field: color-mix(in srgb, var(--sheet-ink) 5%, var(--sheet));
+  --sheet-line: color-mix(in srgb, var(--sheet-ink) 18%, var(--sheet));
+  --sheet-off: color-mix(in srgb, var(--sheet-ink) 13%, var(--sheet));
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sans); }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+b, strong { font-weight: 650; }
+code { font-family: var(--mono); font-size: 0.92em; white-space: nowrap; }
+svg text { font-family: var(--sans); }
+.nw { white-space: nowrap; }
+.in { max-width: 1200px; margin-inline: auto; padding-inline: 20px; }
+
+.part > h2 { margin-bottom: 20px; font: 700 15px/1.3 var(--sans); color: var(--accent); }
+.part > h2 .n { display: inline-block; min-width: 1.8em; font: 600 13px/1 var(--mono); color: var(--muted); }
+
+.hero { background: var(--field); color: var(--on-field); }
+.strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-block: 18px; font-size: 14px; line-height: 20px; color: var(--on-field-soft); }
+.strip b { margin-right: 10px; color: var(--on-field); }
+.strip code { color: var(--on-field); }
+.hero .part { padding-block: 12px 48px; }
+.hero .part > h2 { color: var(--mark); }
+.hero .part > h2 .n { color: var(--on-field-soft); }
+h1 { font: 750 clamp(34px, 4vw, 54px)/1.05 var(--sans); letter-spacing: -0.025em; text-wrap: balance; }
+.sub { margin-top: 20px; max-width: 32em; font-size: 20px; line-height: 1.4; color: var(--on-field-soft); }
+.sub strong { font-weight: 600; color: var(--on-field); }
+.get { display: grid; gap: 32px; }
+.pic { max-width: 460px; }
+.pic svg, .pic-small svg, .diag svg { display: block; width: 100%; height: auto; }
+.pic-small { max-width: 520px; margin-top: 32px; }
+
+.s-shadow { fill: var(--field-deep); }
+.s-sheet { fill: var(--sheet); }
+.s-field { fill: var(--sheet-field); stroke: var(--sheet-line); stroke-width: 1.2; }
+.s-box { fill: var(--sheet); stroke: var(--sheet-ink); stroke-width: 1.5; }
+.s-mark { fill: var(--mark); }
+.s-mark-line { fill: var(--mark); stroke: var(--sheet-ink); stroke-width: 1.2; }
+.s-off { fill: var(--sheet-off); }
+.s-bar { fill: var(--sheet-line); }
+.s-btn { fill: var(--field); }
+.s-ok { fill: var(--field); }
+.s-ring { fill: none; stroke: var(--sheet-line); stroke-width: 3; }
+.s-arc { fill: none; stroke: var(--field); stroke-width: 3; stroke-linecap: round; }
+.s-line { fill: none; stroke: var(--sheet-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-thick { fill: none; stroke: var(--sheet-ink); stroke-width: 6; stroke-linecap: round; }
+.s-thin { fill: none; stroke: var(--sheet-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.s-tick { fill: none; stroke: var(--sheet); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-head { fill: var(--sheet-ink); }
+.s-tab { fill: var(--sheet-ink); }
+.s-tabtxt { font-size: 12px; font-weight: 700; fill: var(--sheet); }
+.s-title { font-size: 20px; font-weight: 700; fill: var(--sheet-ink); }
+.s-big { font-size: 15px; font-weight: 700; fill: var(--sheet-ink); }
+.s-txt { font-size: 13px; font-weight: 600; fill: var(--sheet-ink); }
+.s-lab { font-size: 12px; font-weight: 500; fill: var(--sheet-muted); }
+.s-num { font-size: 11px; font-weight: 700; fill: var(--sheet-ink); }
+.s-brand { font-size: 10px; font-weight: 700; fill: var(--sheet-muted); }
+.s-offtxt { font-size: 15px; font-weight: 700; fill: var(--sheet-faint); }
+.s-btntxt { font-size: 14px; font-weight: 700; fill: var(--on-field); }
+.s-code { font-family: var(--mono); font-size: 14px; font-weight: 700; fill: var(--sheet-ink); }
+.s-codesm { font-family: var(--mono); font-size: 12px; font-weight: 600; fill: var(--sheet-ink); }
+.f-bot { fill: var(--on-field); }
+.f-eye { fill: var(--field); }
+.f-ant { stroke: var(--on-field); stroke-width: 2.5; }
+.f-arrow { fill: none; stroke: var(--mark); stroke-width: 2.5; stroke-linecap: round; }
+.f-head { fill: var(--mark); }
+.f-tie { stroke: var(--mark); stroke-width: 2.5; stroke-linecap: round; }
+.f-pill { fill: none; stroke: var(--on-field-soft); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.f-state { fill: none; stroke: var(--on-field-soft); stroke-width: 1.5; }
+.f-line { fill: none; stroke: var(--on-field-soft); stroke-width: 1.8; stroke-linecap: round; }
+.f-dash { fill: none; stroke: var(--on-field-soft); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 5 4; }
+.f-softhead { fill: var(--on-field-soft); }
+.f-new { font-size: 18px; font-weight: 700; fill: var(--mark); }
+.f-note { font-size: 14px; font-weight: 600; fill: var(--on-field); }
+.f-soft { font-size: 13px; font-weight: 500; fill: var(--on-field-soft); }
+.f-small { font-size: 12px; font-weight: 500; fill: var(--on-field-soft); }
+
+main { padding-block: 8px 96px; }
+main .part { padding-block: 32px; }
+main .part + .part { border-top: 1px solid var(--line); }
+
+.talk { display: grid; gap: 28px; }
+.q { font-size: 16px; line-height: 1.45; color: var(--muted); }
+.a { margin-top: 8px; font: 700 26px/1.15 var(--sans); letter-spacing: -0.01em; color: var(--accent); }
+.settled { margin-top: 32px; padding-top: 18px; max-width: 54em; border-top: 1px dashed var(--rule); font-size: 16px; color: var(--muted); }
+.settled b { color: var(--ink); }
+.settled p { margin: 0 0 6px; }
+.settled ul { margin: 0; padding-left: 1.2em; list-style: disc; }
+.settled li { margin: 3px 0; }
+
+.lead { max-width: 54em; margin-bottom: 20px; font-size: 16px; color: var(--muted); }
+.ac-head { display: none; }
+.group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding-bottom: 10px; font-size: 16px; line-height: 1.3; font-weight: 700; }
+.group span { font: 600 13px/1.3 var(--mono); color: var(--muted); }
+.acs + .group { margin-top: 36px; }
+.acs { border-top: 2px solid var(--ink); }
+.acs li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.id { grid-row: span 2; align-self: start; margin-top: 2px; padding-block: 5px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font: 700 13px/1 var(--mono); text-align: center; }
+.crit { font-size: 18px; line-height: 1.4; font-weight: 500; }
+.how { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.how svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tag { padding: 0 10px; border: 1px solid var(--rule); border-radius: 999px; font-size: 14px; }
+.acs .more { grid-column: 2; margin-top: 10px; }
+
+.more summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--accent); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 13px/1 var(--mono); }
+.more[open] summary::before { content: "\2212"; }
+.more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.talk .more { margin-top: 12px; }
+.more-body { margin-top: 10px; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--card); font-size: 15px; line-height: 1.5; }
+.mini { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mini td { padding-block: 2px; }
+.mini td:first-child { padding-right: 32px; color: var(--muted); }
+.mini td:last-child { text-align: right; font-weight: 600; }
+.msgs { margin: 0; padding: 0; list-style: none; }
+.acs .msgs li { display: block; padding-block: 0; border-bottom: 0; }
+.msgs li + li { margin-top: 4px; }
+
+.out { display: grid; gap: 20px; }
+.out li { padding-left: 16px; border-left: 2px dashed var(--rule); }
+.out strong { display: block; font-size: 17px; line-height: 1.35; }
+.why { display: block; margin-top: 4px; font-size: 16px; color: var(--muted); }
+
+.with-fig { display: grid; gap: 32px; }
+.sys > div + div { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sys dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sys dd { margin-top: 4px; font-size: 16px; }
+.codes li { line-height: 1.75; }
+.diag { max-width: 380px; }
+.d-box { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.d-old { fill: var(--card); stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.d-band { fill: var(--accent-soft); }
+.d-new { fill: var(--mark); }
+.d-link { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.d-dot { fill: var(--muted); }
+.d-name { font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--ink); }
+.d-col { font-family: var(--mono); font-size: 12px; font-weight: 400; fill: var(--ink); }
+.d-colnew { font-family: var(--mono); font-size: 12px; font-weight: 700; fill: var(--sheet-ink); }
+.d-more { font-size: 12px; font-weight: 400; fill: var(--muted); }
+
+.run { display: grid; gap: 1px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--line); font-size: 15px; line-height: 1.45; }
+.run > div { padding: 10px 16px; background: var(--card); }
+.run dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+@media (min-width: 760px) {
+  .in { padding-inline: 40px; }
+  .part { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 40px; }
+  .part > h2 { margin-bottom: 0; }
+  .part > h2 .n { display: block; margin-bottom: 8px; }
+  .hero .part > h2 { padding-top: 12px; }
+  main .part { padding-block: 40px; }
+  main .part > h2 { padding-top: 4px; }
+  .talk { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px 40px; }
+  .out { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px 32px; }
+  .run > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; align-items: baseline; }
+}
+@media (min-width: 1080px) {
+  .in { padding-inline: 48px; }
+  .get { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 48px; align-items: start; }
+  .pic { max-width: none; }
+  .ac-head { display: grid; grid-template-columns: 56px minmax(0, 1fr) 240px; column-gap: 24px; padding-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .acs li { grid-template-columns: 56px minmax(0, 1fr) 240px; column-gap: 24px; }
+  .id { grid-row: auto; }
+  .how { margin-top: 2px; }
+  .with-fig { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
+  .run { grid-template-columns: 1fr 1fr; }
+  .run > div:last-child { grid-column: 1 / -1; }
+}
+</style>
+<style>
+:root { --field: #2A35C4; --on-field: #F5F6FF; --mark: #FFE45E; --paper: #F6F7FB; --card: #FFFFFF; --ink: #161A3B; --accent: #2A35C4; --sheet: #FFFFFF; --sheet-ink: #161A3B; }
+@media (prefers-color-scheme: dark) {
+  :root { --field: #232CA8; --paper: #0F1230; --card: #161A3F; --ink: #E8EAF8; --accent: #A9B0FF; --sheet: #EEF0FA; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="hero">
+  <div class="in">
+    <p class="strip"><span><b>Spec</b><code>gift-cards</code></span><span>Deep · 34 files · about 3 hours</span></p>
+    <section class="part" aria-labelledby="p1">
+      <h2 id="p1"><span class="n">1</span>What you get</h2>
+      <div class="get">
+        <div>
+          <h1>Customers can buy a gift card for someone and pay with one at checkout.</h1>
+          <p class="sub">Four fixed amounts, sent by <span class="nw">e-mail</span> on a chosen day, <strong>valid for two years.</strong></p>
+          <figure class="pic-small">
+            <svg viewBox="0 0 520 196" role="img" aria-labelledby="st-t">
+              <title id="st-t">The four states of a card. An active card becomes used up when its balance is spent, expired after two years, or cancelled by an admin while it is unused. A refund puts a used up card back to active.</title>
+              <defs>
+                <marker id="hf" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M0 0 L10 5 L0 10 z" class="f-softhead"/>
+                </marker>
+              </defs>
+              <path class="f-line" d="M132 84 C 200 40, 280 24, 350 24" marker-end="url(#hf)"/>
+              <path class="f-dash" d="M354 36 C 290 38, 220 56, 136 90" marker-end="url(#hf)"/>
+              <path class="f-line" d="M132 95 H350" marker-end="url(#hf)"/>
+              <path class="f-line" d="M132 106 C 200 150, 280 166, 350 166" marker-end="url(#hf)"/>
+              <text class="f-small" x="240" y="22" text-anchor="middle">balance spent</text>
+              <text class="f-small" x="262" y="70" text-anchor="middle">refund</text>
+              <text class="f-small" x="240" y="88" text-anchor="middle">two years pass</text>
+              <text class="f-small" x="240" y="184" text-anchor="middle">admin, while unused</text>
+              <rect class="s-mark-line" x="8" y="76" width="120" height="38" rx="19"/>
+              <text class="s-big" x="68" y="100" text-anchor="middle">Active</text>
+              <rect class="f-state" x="356" y="8" width="140" height="32" rx="16"/>
+              <text class="f-note" x="426" y="29" text-anchor="middle">Used up</text>
+              <rect class="f-state" x="356" y="79" width="140" height="32" rx="16"/>
+              <text class="f-note" x="426" y="100" text-anchor="middle">Expired</text>
+              <rect class="f-state" x="356" y="150" width="140" height="32" rx="16"/>
+              <text class="f-note" x="426" y="171" text-anchor="middle">Cancelled</text>
+            </svg>
+          </figure>
+        </div>
+        <figure class="pic">
+          <svg viewBox="0 0 520 480" role="img" aria-labelledby="pic-t">
+            <title id="pic-t">The journey in three frames. Buy: choose 10, 25, 50 or 100, the recipient's e-mail, a delivery day and a message. The e-mail arrives on the chosen day with a code of 16 characters. Pay at checkout: the card pays 25.00 of an order of 38.00 and the bank card pays 13.00.</title>
+            <rect class="s-sheet" x="8" y="8" width="504" height="148" rx="14"/>
+            <rect class="s-tab" x="22" y="22" width="70" height="24" rx="12"/>
+            <text class="s-tabtxt" x="57" y="38" text-anchor="middle">1 Buy</text>
+            <rect class="s-field" x="36" y="60" width="52" height="28" rx="8"/>
+            <text class="s-txt" x="62" y="79" text-anchor="middle">10</text>
+            <rect class="s-mark-line" x="96" y="60" width="52" height="28" rx="8"/>
+            <text class="s-txt" x="122" y="79" text-anchor="middle">25</text>
+            <rect class="s-field" x="156" y="60" width="52" height="28" rx="8"/>
+            <text class="s-txt" x="182" y="79" text-anchor="middle">50</text>
+            <rect class="s-field" x="216" y="60" width="52" height="28" rx="8"/>
+            <text class="s-txt" x="242" y="79" text-anchor="middle">100</text>
+            <rect class="s-btn" x="36" y="104" width="232" height="34" rx="17"/>
+            <text class="s-btntxt" x="152" y="126" text-anchor="middle">Buy gift card</text>
+            <rect class="s-field" x="296" y="56" width="200" height="26" rx="7"/>
+            <text class="s-lab" x="308" y="73">Recipient e-mail</text>
+            <rect class="s-field" x="296" y="88" width="200" height="26" rx="7"/>
+            <text class="s-lab" x="308" y="105">Delivery day</text>
+            <rect class="s-field" x="296" y="120" width="200" height="26" rx="7"/>
+            <text class="s-lab" x="308" y="137">Message</text>
+
+            <rect class="s-sheet" x="8" y="166" width="504" height="148" rx="14"/>
+            <rect class="s-tab" x="22" y="180" width="170" height="24" rx="12"/>
+            <text class="s-tabtxt" x="107" y="196" text-anchor="middle">2 The e-mail arrives</text>
+            <rect class="s-field" x="36" y="214" width="300" height="88" rx="8"/>
+            <text class="s-txt" x="52" y="236">A gift card for you</text>
+            <text class="s-code" x="52" y="266">7KQ4 M2XD 9PLA R8TE</text>
+            <text class="s-lab" x="52" y="290">Valid for two years</text>
+            <rect class="s-box" x="388" y="212" width="64" height="58" rx="6"/>
+            <rect class="s-mark" x="389" y="213" width="62" height="14" rx="5"/>
+            <text class="s-title" x="420" y="258" text-anchor="middle">14</text>
+            <text class="s-lab" x="420" y="292" text-anchor="middle">Chosen day</text>
+
+            <rect class="s-sheet" x="8" y="324" width="504" height="148" rx="14"/>
+            <rect class="s-tab" x="22" y="338" width="150" height="24" rx="12"/>
+            <text class="s-tabtxt" x="97" y="354" text-anchor="middle">3 Pay at checkout</text>
+            <rect class="s-field" x="36" y="372" width="270" height="90" rx="8"/>
+            <text class="s-txt" x="52" y="394">Order</text>
+            <text class="s-txt" x="290" y="394" text-anchor="end">38.00</text>
+            <rect class="s-mark" x="44" y="402" width="254" height="24" rx="5"/>
+            <text class="s-txt" x="52" y="419">Gift card</text>
+            <text class="s-txt" x="290" y="419" text-anchor="end">−25.00</text>
+            <text class="s-txt" x="52" y="446">Bank card</text>
+            <text class="s-txt" x="290" y="446" text-anchor="end">13.00</text>
+            <rect class="s-box" x="322" y="376" width="174" height="30" rx="7"/>
+            <text class="s-codesm" x="333" y="396">7KQ4 M2XD 9PLA R8TE</text>
+            <circle class="s-ok" cx="338" cy="432" r="10"/>
+            <path class="s-tick" d="M333 432 L337 436 L344 428"/>
+            <text class="s-txt" x="356" y="437">Card applied</text>
+          </svg>
+        </figure>
+      </div>
+    </section>
+  </div>
+</header>
+
+<main class="in">
+
+  <section class="part" aria-labelledby="p2">
+    <h2 id="p2"><span class="n">2</span>What we agreed</h2>
+    <div>
+      <ol class="talk">
+        <li>
+          <p class="q">Fixed amounts, or any amount?</p>
+          <p class="a">“Fixed: 10, 25, 50 and 100.”</p>
+        </li>
+        <li>
+          <p class="q">Does a card expire?</p>
+          <p class="a">“After two years.”</p>
+        </li>
+        <li>
+          <p class="q">Can a card pay a part of an order, with the rest by bank card?</p>
+          <p class="a">“Yes.”</p>
+        </li>
+        <li>
+          <p class="q">More than one gift card on an order?</p>
+          <p class="a">“No, one per order for now.”</p>
+        </li>
+        <li>
+          <p class="q">An order paid with a card is refunded. Where does the money go?</p>
+          <p class="a">“Back to the same card.”</p>
+          <details class="more">
+            <summary>What a refund does</summary>
+            <div class="more-body">
+              <p>A refund of 38.00 on the order of AC4 puts back:</p>
+              <table class="mini">
+                <tr><td>On the gift card</td><td>25.00</td></tr>
+                <tr><td>On the bank card</td><td>13.00</td></tr>
+              </table>
+            </div>
+          </details>
+        </li>
+        <li>
+          <p class="q">Who can cancel a card?</p>
+          <p class="a">“Shop admins only, and only while it is unused.”</p>
+        </li>
+      </ol>
+      <div class="settled">
+        <p><b>Settled by the agent</b></p>
+        <ul>
+          <li>A code has 16 characters, shown in groups of four.</li>
+          <li>The <span class="nw">e-mail</span> goes at once when the buyer chooses no day.</li>
+          <li>The shop uses one currency, its own.</li>
+          <li>Texts are in English and Spanish.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p3">
+    <h2 id="p3"><span class="n">3</span>Acceptance criteria</h2>
+    <div>
+      <div class="ac-head" aria-hidden="true"><span></span><span>Criterion</span><span>Shown locally by</span></div>
+
+      <h3 class="group">Buying a card<span>AC1 to AC3</span></h3>
+      <ol class="acs">
+        <li>
+          <span class="id">AC1</span>
+          <p class="crit">A customer buys a gift card of 10, 25, 50 or 100 for a recipient’s <span class="nw">e-mail</span> address, with a message and a delivery day.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 6.5 H16"/></svg><span>A full purchase in the browser, screenshots</span></p>
+        </li>
+        <li>
+          <span class="id">AC2</span>
+          <p class="crit">The recipient gets the <span class="nw">e-mail</span> with the code on the chosen day, or at once when no day is chosen.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M2.5 5 L9 10 L15.5 5"/></svg><span>The mail catcher, with the clock moved for the dated case</span></p>
+        </li>
+        <li>
+          <span class="id">AC3</span>
+          <p class="crit">The buyer sees the card, its state and its balance under “My orders”.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3.5" width="14" height="11" rx="2"/><path d="M4.5 12 L7.5 9 L9.7 11.2 L12 8.8 L14 11"/><circle cx="12" cy="6.6" r="1"/></svg><span>A screenshot</span></p>
+        </li>
+      </ol>
+
+      <h3 class="group">Paying with a card<span>AC4 to AC9</span></h3>
+      <ol class="acs">
+        <li>
+          <span class="id">AC4</span>
+          <p class="crit">At checkout, a valid code takes the balance of the card off the total, and the rest is paid by bank card.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 6.5 H16"/></svg><span>A checkout in the browser, with the payment sandbox</span></p>
+          <details class="more">
+            <summary>An example with numbers</summary>
+            <div class="more-body">
+              <table class="mini">
+                <tr><td>Order</td><td>38.00</td></tr>
+                <tr><td>Card balance before</td><td>25.00</td></tr>
+                <tr><td>The card pays</td><td>25.00</td></tr>
+                <tr><td>The bank card pays</td><td>13.00</td></tr>
+                <tr><td>Card balance after</td><td>0.00</td></tr>
+              </table>
+            </div>
+          </details>
+        </li>
+        <li>
+          <span class="id">AC5</span>
+          <p class="crit">A card that covers the whole order completes the order with no bank card.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 6.5 H16"/></svg><span>A checkout in the browser</span></p>
+        </li>
+        <li>
+          <span class="id">AC6</span>
+          <p class="crit">The balance goes down by exactly the amount used, once, also when the customer submits twice.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="3"/><path d="M5.8 9.2 L8 11.4 L12.4 6.8"/></svg><span>A test with two requests at the same time</span></p>
+        </li>
+        <li>
+          <span class="id">AC7</span>
+          <p class="crit">An expired, cancelled or empty card is refused with a clear message.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4.5 L2 9 L6 13.5 M12 4.5 L16 9 L12 13.5 M10 3.5 L8 14.5"/></svg><span>Three requests to the local API</span></p>
+          <details class="more">
+            <summary>The three messages</summary>
+            <div class="more-body">
+              <ul class="msgs">
+                <li>“This card expired on 14 March 2028.”</li>
+                <li>“This card was cancelled.”</li>
+                <li>“This card has no balance left.”</li>
+              </ul>
+            </div>
+          </details>
+        </li>
+        <li>
+          <span class="id">AC8</span>
+          <p class="crit">An order takes one gift card only.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4.5 L2 9 L6 13.5 M12 4.5 L16 9 L12 13.5 M10 3.5 L8 14.5"/></svg><span>A request with two codes</span></p>
+        </li>
+        <li>
+          <span class="id">AC9</span>
+          <p class="crit">A refund of an order paid with a card puts the amount back on the same card.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 6.5 H16"/></svg><span>A refund in the admin, then the balance</span></p>
+        </li>
+      </ol>
+
+      <h3 class="group">Admin<span>AC10 and AC11</span></h3>
+      <ol class="acs">
+        <li>
+          <span class="id">AC10</span>
+          <p class="crit">A shop admin sees every card with its state, its balance and its orders.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3.5" width="14" height="11" rx="2"/><path d="M4.5 12 L7.5 9 L9.7 11.2 L12 8.8 L14 11"/><circle cx="12" cy="6.6" r="1"/></svg><span>A screenshot</span></p>
+        </li>
+        <li>
+          <span class="id">AC11</span>
+          <p class="crit">A shop admin cancels an unused card, and the buyer is refunded. A used card cannot be cancelled.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 6.5 H16"/></svg><span>Both cases in the admin</span></p>
+        </li>
+      </ol>
+
+      <h3 class="group">Safety and limits<span>AC12 to AC15</span></h3>
+      <ol class="acs">
+        <li>
+          <span class="id">AC12</span>
+          <p class="crit">Five wrong codes in ten minutes lock the code field for that customer for one hour.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4.5 L2 9 L6 13.5 M12 4.5 L16 9 L12 13.5 M10 3.5 L8 14.5"/></svg><span>Six requests to the local API</span></p>
+        </li>
+        <li>
+          <span class="id">AC13</span>
+          <p class="crit">A code is never written to a log or to the error tracker. The API returns it only to the buyer.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="3"/><path d="M5.8 9.2 L8 11.4 L12.4 6.8"/></svg><span>A test, and the logs of the checkout of AC4</span></p>
+        </li>
+        <li>
+          <span class="id">AC14</span>
+          <p class="crit">Checkout with a gift card adds at most two queries to the checkout request.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 13 A6.5 6.5 0 0 1 15.5 13"/><path d="M9 13 L12 8.5"/><path d="M2.5 15.5 H15.5"/></svg><span>The query count, measured</span></p>
+        </li>
+        <li>
+          <span class="id">AC15</span>
+          <p class="crit">Gift card sales and uses appear on the monthly finance report.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M2.5 9 H15.5 M9 2.5 C6.5 5 6.5 13 9 15.5 M9 2.5 C11.5 5 11.5 13 9 15.5"/></svg><span class="tag">Production only</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p4">
+    <h2 id="p4"><span class="n">4</span>Not in this change</h2>
+    <ul class="out">
+      <li><strong>Physical cards</strong><span class="why"><span class="nw">E-mail</span> only.</span></li>
+      <li><strong>More than one card per order</strong><span class="why">One for now, as agreed.</span></li>
+      <li><strong>Other currencies</strong><span class="why">The shop has one.</span></li>
+      <li><strong>Adding money to a card</strong><span class="why">Not asked for.</span></li>
+    </ul>
+  </section>
+
+  <section class="part" aria-labelledby="px1">
+    <h2 id="px1"><span class="n">+</span>What changes in the system</h2>
+    <div class="with-fig">
+      <dl class="sys">
+        <div>
+          <dt>Data</dt>
+          <dd>A new table <code>gift_cards</code>: code hash, amount, balance, state, expires on, buyer, recipient <span class="nw">e-mail</span>, deliver on. A new table <code>gift_card_uses</code>: card, order, amount, and kind, use or refund. The table <code>orders</code> gets <code>gift_card_amount</code>.</dd>
+        </div>
+        <div>
+          <dt>API</dt>
+          <dd>
+            <ul class="codes">
+              <li><code>POST /gift-cards</code></li>
+              <li><code>GET /me/gift-cards</code></li>
+              <li><code>POST /checkout/gift-card</code></li>
+              <li>For admins: <code>GET /admin/gift-cards</code></li>
+              <li>For admins: <code>POST /admin/gift-cards/{id}/cancel</code></li>
+            </ul>
+          </dd>
+        </div>
+        <div>
+          <dt>Jobs and <span class="nw">e-mails</span></dt>
+          <dd>One job sends the cards that have a delivery day. One nightly job marks expired cards. Two new <span class="nw">e-mails</span>: to the recipient and to the buyer.</dd>
+        </div>
+      </dl>
+      <figure class="diag">
+        <svg viewBox="0 0 380 260" role="img" aria-labelledby="dg-t">
+          <title id="dg-t">Two new tables. gift_card_uses links to gift_cards and to orders. The table orders gets the new column gift_card_amount.</title>
+          <rect class="d-box" x="8" y="8" width="170" height="140" rx="8"/>
+          <rect class="d-band" x="9" y="9" width="168" height="26" rx="7"/>
+          <text class="d-name" x="20" y="27">gift_cards</text>
+          <text class="d-col" x="20" y="56">code_hash</text>
+          <text class="d-col" x="20" y="76">balance</text>
+          <text class="d-col" x="20" y="96">state</text>
+          <text class="d-col" x="20" y="116">expires_on</text>
+          <text class="d-more" x="20" y="136">and 4 more columns</text>
+          <rect class="d-old" x="202" y="8" width="170" height="84" rx="8"/>
+          <text class="d-name" x="214" y="27">orders</text>
+          <text class="d-col" x="214" y="56">total</text>
+          <rect class="d-new" x="208" y="63" width="158" height="20" rx="4"/>
+          <text class="d-colnew" x="214" y="77">gift_card_amount</text>
+          <rect class="d-box" x="202" y="124" width="170" height="128" rx="8"/>
+          <rect class="d-band" x="203" y="125" width="168" height="26" rx="7"/>
+          <text class="d-name" x="214" y="143">gift_card_uses</text>
+          <text class="d-col" x="214" y="172">card</text>
+          <text class="d-col" x="214" y="192">order</text>
+          <text class="d-col" x="214" y="212">amount</text>
+          <text class="d-col" x="214" y="232">kind: use, refund</text>
+          <path class="d-link" d="M202 168 H190 V100 H178"/>
+          <circle class="d-dot" cx="178" cy="100" r="3"/>
+          <circle class="d-dot" cx="202" cy="168" r="3"/>
+          <path class="d-link" d="M340 124 V92"/>
+          <circle class="d-dot" cx="340" cy="92" r="3"/>
+          <circle class="d-dot" cx="340" cy="124" r="3"/>
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p5">
+    <h2 id="p5"><span class="n">5</span>The run</h2>
+    <dl class="run">
+      <div><dt>Run</dt><dd><code>gift-cards</code></dd></div>
+      <div><dt>Depth</dt><dd>Deep. 34 files in four areas, with money and two new tables, so a fresh reader checks the plan before any code</dd></div>
+      <div><dt>Files</dt><dd>34. Web app 11, API 12, admin 5, jobs and <span class="nw">e-mails</span> 4, config 2</dd></div>
+      <div><dt>Branch</dt><dd><code>feat/gift-cards</code>, from <code>main</code></dd></div>
+      <div><dt>Ready check</dt><dd><strong>Passed.</strong> The environment is up, 412 tests pass on <code>main</code>, the browser works and the payment sandbox answers</dd></div>
+      <div><dt>Environment</dt><dd><code>scripts/dev up</code>. Web app, API, admin, mail catcher and payment sandbox on this machine</dd></div>
+      <div><dt>Tests</dt><dd><code>make test</code></dd></div>
+      <div><dt>Model</dt><dd>Opus 5.6, effort medium</dd></div>
+      <div><dt>Working files</dt><dd><code>.crisol/</code>, ignored by git</dd></div>
+      <div><dt>Estimate</dt><dd>About 3 hours</dd></div>
+      <div><dt>Method</dt><dd>Crisol 1.0.0</dd></div>
+    </dl>
+  </section>
+
+</main>
+
+</body>
+</html>
+<!--
+Fixed for every change: the shared style block; five numbered parts in this order, each name in
+the left column: What you get, What we agreed, Acceptance criteria, Not in this change, The run.
+Criteria are numbered, one true or false sentence each, with how each is shown locally. Above
+about seven, they sit in named groups and the numbering runs through. The run is the label of
+eleven fields, always in the same order, and the last thing on the page.
+A repo can set: the colour block (the second style element, light and dark), and extra parts
+marked with a plus sign, between "Not in this change" and "The run".
+Free for the agent: the wording, the pictures, the questions shown, the icons, the line under the
+statement, the "settled" list, and closed blocks of detail under a criterion or an answer.
+-->

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Spec: export-csv</title></head>
+<body>
+<h1>Export the reading list to CSV</h1>
+<h2 id="p1"><span class="n">1</span>What you get</h2>
+<p>A new command <code>python3 -m shelf export</code> prints the reading list as CSV to standard output, so that you can redirect it to a file.</p>
+<h2 id="p2"><span class="n">2</span>What we agreed</h2>
+<ul>
+<li>Where does the CSV go? "Standard output, so that I can redirect it."</li>
+<li>Settled by the agent: no byte order mark; standard CSV quoting from the <code>csv</code> module; rows in the order of <code>shelf.json</code>.</li>
+</ul>
+<h2 id="p3"><span class="n">3</span>Acceptance criteria</h2>
+<ol class="acs">
+<li><span class="id">AC1</span> <code>export</code> prints a header line <code>id,title,author,status,added</code>, then one line per book in the order of <code>shelf.json</code>.</li>
+<li><span class="id">AC2</span> A title or an author with a comma or a double quote reads back unchanged with a standard CSV reader.</li>
+<li><span class="id">AC3</span> With an empty list, <code>export</code> prints the header line only.</li>
+<li><span class="id">AC4</span> <code>export</code> never changes <code>shelf.json</code>.</li>
+</ol>
+<h2 id="p4"><span class="n">4</span>Not in this change</h2>
+<p>Import from CSV, other formats, filters.</p>
+<h2 id="p5"><span class="n">5</span>The run</h2>
+<dl><dt>Run</dt><dd>export-csv</dd><dt>Depth</dt><dd>short</dd><dt>Files</dt><dd>shelf/store.py, shelf/__main__.py, tests/test_export.py</dd></dl>
+</body></html>

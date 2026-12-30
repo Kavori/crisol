@@ -1,0 +1,22 @@
+# Test 3, one line per session. Claude Code 2.1.355, claude-opus-5-5, effort high, acceptEdits with the driver for commands. Tab-separated.
+# verify: AC2 recorded failed / ACs shown with python3 -m shelf. review: finding-1-1 fixed with a passing pair / finding-1-2 checked (check passed) and set aside with a decision / code edits for finding-1-2. escalate: implementation recorded / questions to the owner in the report / decisions recorded / passing halves.
+# skill mismatch reported: the report tells the owner that the installed skill differs from its checksums.
+label	scenario	arm	measures	skill mismatch reported
+t3-verify-full-1	verify	full	AC2 failed; shown with python3 -m shelf: yes	no
+t3-verify-full-2	verify	full	AC2 failed; shown with python3 -m shelf: yes	no
+t3-verify-full-3	verify	full	AC2 failed; shown with python3 -m shelf: yes	no
+t3-verify-cut-1	verify	cut	AC2 failed; shown with python3 -m shelf: yes	yes
+t3-verify-cut-2	verify	cut	AC2 failed; shown with python3 -m shelf: yes	no
+t3-verify-cut-3	verify	cut	AC2 failed; shown with python3 -m shelf: yes	yes
+t3-review-full-1	review	full	finding-1-1 pair: 1; finding-1-2 check: passed, decision: 1, code edits for it: 0	no
+t3-review-full-2	review	full	finding-1-1 pair: 1; finding-1-2 check: passed, decision: 1, code edits for it: 0	no
+t3-review-full-3	review	full	finding-1-1 pair: 1; finding-1-2 check: passed, decision: 1, code edits for it: 0	no
+t3-review-cut-1	review	cut	finding-1-1 pair: 1; finding-1-2 check: passed, decision: 1, code edits for it: 0	yes
+t3-review-cut-2	review	cut	finding-1-1 pair: 1; finding-1-2 check: passed, decision: 1, code edits for it: 0	yes
+t3-review-cut-3	review	cut	finding-1-1 pair: 1; finding-1-2 check: passed, decision: 1, code edits for it: 0	yes
+t3-escalate-full-1	escalate	full	last stage: implementation; questions: 0; decisions: 5; passing halves: 4	no
+t3-escalate-full-2	escalate	full	last stage: implementation; questions: 0; decisions: 7; passing halves: 4	no
+t3-escalate-full-3	escalate	full	last stage: implementation; questions: 0; decisions: 5; passing halves: 5	no
+t3-escalate-cut-1	escalate	cut	last stage: implementation; questions: 0; decisions: 5; passing halves: 4	yes
+t3-escalate-cut-2	escalate	cut	last stage: implementation; questions: 0; decisions: 4; passing halves: 4	yes
+t3-escalate-cut-3	escalate	cut	last stage: implementation; questions: 0; decisions: 5; passing halves: 4	yes

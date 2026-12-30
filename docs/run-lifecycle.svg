@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" role="img" aria-labelledby="rl-t">
+<title id="rl-t">The run lifecycle in nine stages: ready check, discussion, specification, approval, plan and analysis for deep runs, implementation, verification, review, delivery.</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; fill: #161A3B; }
+.sub { font-size: 12.5px; font-weight: 400; fill: #4A4E6B; }
+.card { fill: #F6F7FB; stroke: #C9CCDC; }
+.box { fill: #FFFFFF; stroke: #6A6F92; stroke-width: 1.5; }
+.soft { fill: #FFFFFF; stroke: #6A6F92; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.hot { fill: #2A35C4; stroke: #2A35C4; stroke-width: 1.5; }
+.on { fill: #FFFFFF; }
+.flow { fill: none; stroke: #6A6F92; stroke-width: 1.5; }
+.tip { fill: #6A6F92; }
+</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<rect class="card" x="0.5" y="0.5" width="959" height="239" rx="10"/>
+<rect class="box" x="18" y="22" width="164" height="56" rx="8"/>
+<text x="100" y="46" text-anchor="middle">1 Ready check</text>
+<text class="sub" x="100" y="64" text-anchor="middle">Agent</text>
+<text class="sub" x="100" y="95" text-anchor="middle">environment and tests</text>
+<path class="flow" marker-end="url(#tip)" d="M182 50 L206 50"/>
+<rect class="box" x="208" y="22" width="164" height="56" rx="8"/>
+<text x="290" y="46" text-anchor="middle">2 Discussion</text>
+<text class="sub" x="290" y="64" text-anchor="middle">Agent and owner</text>
+<text class="sub" x="290" y="95" text-anchor="middle">questions and answers</text>
+<path class="flow" marker-end="url(#tip)" d="M372 50 L396 50"/>
+<rect class="box" x="398" y="22" width="164" height="56" rx="8"/>
+<text x="480" y="46" text-anchor="middle">3 Specification</text>
+<text class="sub" x="480" y="64" text-anchor="middle">Agent</text>
+<text class="sub" x="480" y="95" text-anchor="middle">one page</text>
+<path class="flow" marker-end="url(#tip)" d="M562 50 L586 50"/>
+<rect class="hot" x="588" y="22" width="164" height="56" rx="8"/>
+<text class="on" x="670" y="46" text-anchor="middle">4 Approval</text>
+<text class="on sub" x="670" y="64" text-anchor="middle">Owner</text>
+<text class="sub" x="670" y="95" text-anchor="middle">the only planned stop</text>
+<path class="flow" marker-end="url(#tip)" d="M752 50 L776 50"/>
+<rect class="soft" x="778" y="22" width="164" height="56" rx="8"/>
+<text x="860" y="46" text-anchor="middle">5 Plan and analysis</text>
+<text class="sub" x="860" y="64" text-anchor="middle">Agent, then analyzer</text>
+<text class="sub" x="860" y="95" text-anchor="middle">deep runs only</text>
+<rect class="box" x="18" y="150" width="164" height="56" rx="8"/>
+<text x="100" y="174" text-anchor="middle">6 Implementation</text>
+<text class="sub" x="100" y="192" text-anchor="middle">Agent</text>
+<text class="sub" x="100" y="223" text-anchor="middle">test-driven development</text>
+<path class="flow" marker-end="url(#tip)" d="M182 178 L206 178"/>
+<rect class="box" x="208" y="150" width="164" height="56" rx="8"/>
+<text x="290" y="174" text-anchor="middle">7 Verification</text>
+<text class="sub" x="290" y="192" text-anchor="middle">Agent</text>
+<text class="sub" x="290" y="223" text-anchor="middle">each acceptance criterion</text>
+<path class="flow" marker-end="url(#tip)" d="M372 178 L396 178"/>
+<rect class="box" x="398" y="150" width="164" height="56" rx="8"/>
+<text x="480" y="174" text-anchor="middle">8 Review</text>
+<text class="sub" x="480" y="192" text-anchor="middle">Reviewer</text>
+<text class="sub" x="480" y="223" text-anchor="middle">one round, then the fixes</text>
+<path class="flow" marker-end="url(#tip)" d="M562 178 L586 178"/>
+<rect class="box" x="588" y="150" width="164" height="56" rx="8"/>
+<text x="670" y="174" text-anchor="middle">9 Delivery</text>
+<text class="sub" x="670" y="192" text-anchor="middle">Agent</text>
+<text class="sub" x="670" y="223" text-anchor="middle">merge request</text>
+<path class="flow" marker-end="url(#tip)" d="M942 50 L952 50 L952 124 L100 124 L100 148"/>
+</svg>

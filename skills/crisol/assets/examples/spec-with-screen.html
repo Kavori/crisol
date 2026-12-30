@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Spec: bot check on the e-mail sign-up form</title>
+<style>
+:root {
+  --field-deep: color-mix(in srgb, var(--field) 70%, var(--sheet-ink));
+  --on-field-soft: color-mix(in srgb, var(--on-field) 76%, var(--field));
+  --muted: color-mix(in srgb, var(--ink) 66%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --rule: color-mix(in srgb, var(--ink) 30%, var(--paper));
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--paper));
+  --sheet-muted: color-mix(in srgb, var(--sheet-ink) 62%, var(--sheet));
+  --sheet-faint: color-mix(in srgb, var(--sheet-ink) 42%, var(--sheet));
+  --sheet-field: color-mix(in srgb, var(--sheet-ink) 5%, var(--sheet));
+  --sheet-line: color-mix(in srgb, var(--sheet-ink) 18%, var(--sheet));
+  --sheet-off: color-mix(in srgb, var(--sheet-ink) 13%, var(--sheet));
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sans); }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+b, strong { font-weight: 650; }
+code { font-family: var(--mono); font-size: 0.92em; white-space: nowrap; }
+svg text { font-family: var(--sans); }
+.nw { white-space: nowrap; }
+.in { max-width: 1200px; margin-inline: auto; padding-inline: 20px; }
+
+.part > h2 { margin-bottom: 20px; font: 700 15px/1.3 var(--sans); color: var(--accent); }
+.part > h2 .n { display: inline-block; min-width: 1.8em; font: 600 13px/1 var(--mono); color: var(--muted); }
+
+.hero { background: var(--field); color: var(--on-field); }
+.strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-block: 18px; font-size: 14px; line-height: 20px; color: var(--on-field-soft); }
+.strip b { margin-right: 10px; color: var(--on-field); }
+.strip code { color: var(--on-field); }
+.hero .part { padding-block: 12px 48px; }
+.hero .part > h2 { color: var(--mark); }
+.hero .part > h2 .n { color: var(--on-field-soft); }
+h1 { font: 750 clamp(34px, 4vw, 54px)/1.05 var(--sans); letter-spacing: -0.025em; text-wrap: balance; }
+.sub { margin-top: 20px; max-width: 32em; font-size: 20px; line-height: 1.4; color: var(--on-field-soft); }
+.sub strong { font-weight: 600; color: var(--on-field); }
+.get { display: grid; gap: 32px; }
+.pic { max-width: 460px; }
+.pic svg, .pic-small svg, .diag svg { display: block; width: 100%; height: auto; }
+.pic-small { max-width: 520px; margin-top: 32px; }
+
+.s-shadow { fill: var(--field-deep); }
+.s-sheet { fill: var(--sheet); }
+.s-field { fill: var(--sheet-field); stroke: var(--sheet-line); stroke-width: 1.2; }
+.s-box { fill: var(--sheet); stroke: var(--sheet-ink); stroke-width: 1.5; }
+.s-mark { fill: var(--mark); }
+.s-mark-line { fill: var(--mark); stroke: var(--sheet-ink); stroke-width: 1.2; }
+.s-off { fill: var(--sheet-off); }
+.s-bar { fill: var(--sheet-line); }
+.s-btn { fill: var(--field); }
+.s-ok { fill: var(--field); }
+.s-ring { fill: none; stroke: var(--sheet-line); stroke-width: 3; }
+.s-arc { fill: none; stroke: var(--field); stroke-width: 3; stroke-linecap: round; }
+.s-line { fill: none; stroke: var(--sheet-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-thick { fill: none; stroke: var(--sheet-ink); stroke-width: 6; stroke-linecap: round; }
+.s-thin { fill: none; stroke: var(--sheet-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.s-tick { fill: none; stroke: var(--sheet); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-head { fill: var(--sheet-ink); }
+.s-tab { fill: var(--sheet-ink); }
+.s-tabtxt { font-size: 12px; font-weight: 700; fill: var(--sheet); }
+.s-title { font-size: 20px; font-weight: 700; fill: var(--sheet-ink); }
+.s-big { font-size: 15px; font-weight: 700; fill: var(--sheet-ink); }
+.s-txt { font-size: 13px; font-weight: 600; fill: var(--sheet-ink); }
+.s-lab { font-size: 12px; font-weight: 500; fill: var(--sheet-muted); }
+.s-num { font-size: 11px; font-weight: 700; fill: var(--sheet-ink); }
+.s-brand { font-size: 10px; font-weight: 700; fill: var(--sheet-muted); }
+.s-offtxt { font-size: 15px; font-weight: 700; fill: var(--sheet-faint); }
+.s-btntxt { font-size: 14px; font-weight: 700; fill: var(--on-field); }
+.s-code { font-family: var(--mono); font-size: 14px; font-weight: 700; fill: var(--sheet-ink); }
+.s-codesm { font-family: var(--mono); font-size: 12px; font-weight: 600; fill: var(--sheet-ink); }
+.f-bot { fill: var(--on-field); }
+.f-eye { fill: var(--field); }
+.f-ant { stroke: var(--on-field); stroke-width: 2.5; }
+.f-arrow { fill: none; stroke: var(--mark); stroke-width: 2.5; stroke-linecap: round; }
+.f-head { fill: var(--mark); }
+.f-tie { stroke: var(--mark); stroke-width: 2.5; stroke-linecap: round; }
+.f-pill { fill: none; stroke: var(--on-field-soft); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.f-state { fill: none; stroke: var(--on-field-soft); stroke-width: 1.5; }
+.f-line { fill: none; stroke: var(--on-field-soft); stroke-width: 1.8; stroke-linecap: round; }
+.f-dash { fill: none; stroke: var(--on-field-soft); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 5 4; }
+.f-softhead { fill: var(--on-field-soft); }
+.f-new { font-size: 18px; font-weight: 700; fill: var(--mark); }
+.f-note { font-size: 14px; font-weight: 600; fill: var(--on-field); }
+.f-soft { font-size: 13px; font-weight: 500; fill: var(--on-field-soft); }
+.f-small { font-size: 12px; font-weight: 500; fill: var(--on-field-soft); }
+
+main { padding-block: 8px 96px; }
+main .part { padding-block: 32px; }
+main .part + .part { border-top: 1px solid var(--line); }
+
+.talk { display: grid; gap: 28px; }
+.q { font-size: 16px; line-height: 1.45; color: var(--muted); }
+.a { margin-top: 8px; font: 700 26px/1.15 var(--sans); letter-spacing: -0.01em; color: var(--accent); }
+.settled { margin-top: 32px; padding-top: 18px; max-width: 54em; border-top: 1px dashed var(--rule); font-size: 16px; color: var(--muted); }
+.settled b { color: var(--ink); }
+.settled p { margin: 0 0 6px; }
+.settled ul { margin: 0; padding-left: 1.2em; list-style: disc; }
+.settled li { margin: 3px 0; }
+
+.lead { max-width: 54em; margin-bottom: 20px; font-size: 16px; color: var(--muted); }
+.ac-head { display: none; }
+.group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding-bottom: 10px; font-size: 16px; line-height: 1.3; font-weight: 700; }
+.group span { font: 600 13px/1.3 var(--mono); color: var(--muted); }
+.acs + .group { margin-top: 36px; }
+.acs { border-top: 2px solid var(--ink); }
+.acs li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.id { grid-row: span 2; align-self: start; margin-top: 2px; padding-block: 5px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font: 700 13px/1 var(--mono); text-align: center; }
+.crit { font-size: 18px; line-height: 1.4; font-weight: 500; }
+.how { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.how svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tag { padding: 0 10px; border: 1px solid var(--rule); border-radius: 999px; font-size: 14px; }
+.acs .more { grid-column: 2; margin-top: 10px; }
+
+.more summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--accent); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 13px/1 var(--mono); }
+.more[open] summary::before { content: "\2212"; }
+.more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.talk .more { margin-top: 12px; }
+.more-body { margin-top: 10px; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--card); font-size: 15px; line-height: 1.5; }
+.mini { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mini td { padding-block: 2px; }
+.mini td:first-child { padding-right: 32px; color: var(--muted); }
+.mini td:last-child { text-align: right; font-weight: 600; }
+.msgs { margin: 0; padding: 0; list-style: none; }
+.acs .msgs li { display: block; padding-block: 0; border-bottom: 0; }
+.msgs li + li { margin-top: 4px; }
+
+.out { display: grid; gap: 20px; }
+.out li { padding-left: 16px; border-left: 2px dashed var(--rule); }
+.out strong { display: block; font-size: 17px; line-height: 1.35; }
+.why { display: block; margin-top: 4px; font-size: 16px; color: var(--muted); }
+
+.with-fig { display: grid; gap: 32px; }
+.sys > div + div { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sys dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sys dd { margin-top: 4px; font-size: 16px; }
+.codes li { line-height: 1.75; }
+.diag { max-width: 380px; }
+.d-box { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.d-old { fill: var(--card); stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.d-band { fill: var(--accent-soft); }
+.d-new { fill: var(--mark); }
+.d-link { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.d-dot { fill: var(--muted); }
+.d-name { font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--ink); }
+.d-col { font-family: var(--mono); font-size: 12px; font-weight: 400; fill: var(--ink); }
+.d-colnew { font-family: var(--mono); font-size: 12px; font-weight: 700; fill: var(--sheet-ink); }
+.d-more { font-size: 12px; font-weight: 400; fill: var(--muted); }
+
+.run { display: grid; gap: 1px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--line); font-size: 15px; line-height: 1.45; }
+.run > div { padding: 10px 16px; background: var(--card); }
+.run dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+@media (min-width: 760px) {
+  .in { padding-inline: 40px; }
+  .part { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 40px; }
+  .part > h2 { margin-bottom: 0; }
+  .part > h2 .n { display: block; margin-bottom: 8px; }
+  .hero .part > h2 { padding-top: 12px; }
+  main .part { padding-block: 40px; }
+  main .part > h2 { padding-top: 4px; }
+  .talk { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px 40px; }
+  .out { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px 32px; }
+  .run > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; align-items: baseline; }
+}
+@media (min-width: 1080px) {
+  .in { padding-inline: 48px; }
+  .get { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 48px; align-items: start; }
+  .pic { max-width: none; }
+  .ac-head { display: grid; grid-template-columns: 56px minmax(0, 1fr) 240px; column-gap: 24px; padding-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .acs li { grid-template-columns: 56px minmax(0, 1fr) 240px; column-gap: 24px; }
+  .id { grid-row: auto; }
+  .how { margin-top: 2px; }
+  .with-fig { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
+  .run { grid-template-columns: 1fr 1fr; }
+  .run > div:last-child { grid-column: 1 / -1; }
+}
+</style>
+<style>
+:root { --field: #2A35C4; --on-field: #F5F6FF; --mark: #FFE45E; --paper: #F6F7FB; --card: #FFFFFF; --ink: #161A3B; --accent: #2A35C4; --sheet: #FFFFFF; --sheet-ink: #161A3B; }
+@media (prefers-color-scheme: dark) {
+  :root { --field: #232CA8; --paper: #0F1230; --card: #161A3F; --ink: #E8EAF8; --accent: #A9B0FF; --sheet: #EEF0FA; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="hero">
+  <div class="in">
+    <p class="strip"><span><b>Spec</b><code>signup-bot-check</code></span><span>Deep · 8 files · about 40 minutes</span></p>
+    <section class="part" aria-labelledby="p1">
+      <h2 id="p1"><span class="n">1</span>What you get</h2>
+      <div class="get">
+        <div>
+          <h1>Bots can no longer create accounts through the <span class="nw">e-mail</span> <span class="nw">sign-up</span> form.</h1>
+          <p class="sub">The same form, with a bot check above the button. <strong>The button stays off until the check passes.</strong></p>
+        </div>
+        <figure class="pic">
+          <svg viewBox="0 0 520 500" role="img" aria-labelledby="pic-t">
+            <title id="pic-t">The e-mail sign-up form with a new bot check above the button. The button stays off until the check passes. A bot is refused. The partner login and the school invite stay as they are.</title>
+            <defs>
+              <marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0 0 L10 5 L0 10 z" class="f-head"/>
+              </marker>
+            </defs>
+            <rect class="s-shadow" x="96" y="18" width="300" height="392" rx="18"/>
+            <rect class="s-sheet" x="84" y="6" width="300" height="392" rx="18"/>
+            <text class="s-title" x="108" y="48">Create your account</text>
+            <text class="s-lab" x="108" y="80">Name</text>
+            <rect class="s-field" x="108" y="86" width="252" height="30" rx="7"/>
+            <text class="s-lab" x="108" y="134">E-mail</text>
+            <rect class="s-field" x="108" y="140" width="252" height="30" rx="7"/>
+            <text class="s-lab" x="108" y="188">Password</text>
+            <rect class="s-field" x="108" y="194" width="252" height="30" rx="7"/>
+            <rect class="s-mark" x="96" y="238" width="276" height="60" rx="12"/>
+            <rect class="s-box" x="108" y="248" width="252" height="40" rx="8"/>
+            <circle class="s-ring" cx="131" cy="268" r="9"/>
+            <path class="s-arc" d="M131 259 A9 9 0 0 1 140 268"/>
+            <text class="s-txt" x="150" y="273">Quick check</text>
+            <text class="s-brand" x="350" y="272" text-anchor="end">NotABot</text>
+            <rect class="s-off" x="108" y="312" width="252" height="44" rx="22"/>
+            <text class="s-offtxt" x="234" y="339" text-anchor="middle">Create account</text>
+            <text class="s-lab" x="234" y="380" text-anchor="middle">Have an account? Log in</text>
+
+            <line class="f-tie" x1="378" y1="268" x2="402" y2="268"/>
+            <text class="f-new" x="410" y="275">New</text>
+            <line class="f-tie" x1="366" y1="334" x2="402" y2="334"/>
+            <text class="f-note" x="410" y="328">Off until</text>
+            <text class="f-note" x="410" y="346">the check</text>
+            <text class="f-note" x="410" y="364">passes.</text>
+
+            <line class="f-ant" x1="36" y1="232" x2="36" y2="244"/>
+            <circle class="f-bot" cx="36" cy="229" r="4.5"/>
+            <rect class="f-bot" x="12" y="244" width="48" height="40" rx="11"/>
+            <circle class="f-eye" cx="27" cy="261" r="4.5"/>
+            <circle class="f-eye" cx="45" cy="261" r="4.5"/>
+            <rect class="f-eye" x="28" y="272" width="16" height="3.5" rx="1.75"/>
+            <path class="f-arrow" d="M64 254 C 78 246, 90 252, 90 266 C 89 288, 76 302, 56 310" marker-end="url(#hd)"/>
+            <text class="f-note" x="12" y="336">Refused</text>
+
+            <text class="f-soft" x="84" y="438">The other two ways stay as they are</text>
+            <rect class="f-pill" x="84" y="450" width="144" height="36" rx="18"/>
+            <text class="f-note" x="156" y="473" text-anchor="middle">Partner login</text>
+            <rect class="f-pill" x="240" y="450" width="144" height="36" rx="18"/>
+            <text class="f-note" x="312" y="473" text-anchor="middle">School invite</text>
+          </svg>
+        </figure>
+      </div>
+    </section>
+  </div>
+</header>
+
+<main class="in">
+
+  <section class="part" aria-labelledby="p2">
+    <h2 id="p2"><span class="n">2</span>What we agreed</h2>
+    <div>
+      <ol class="talk">
+        <li>
+          <p class="q">All three ways to sign up now, or the form first?</p>
+          <p class="a">“The form first.”</p>
+        </li>
+        <li>
+          <p class="q">If the check service is down: refuse, or let people in?</p>
+          <p class="a">“Refuse, with a clear message.”</p>
+        </li>
+        <li>
+          <p class="q">Use NotABot, which the shop already pays for?</p>
+          <p class="a">“Yes.”</p>
+        </li>
+      </ol>
+      <div class="settled">
+        <p><b>Settled by the agent</b></p>
+        <ul>
+          <li>Most people see no puzzle.</li>
+          <li>Texts are in English and Spanish, like the rest of the form.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p3">
+    <h2 id="p3"><span class="n">3</span>Acceptance criteria</h2>
+    <div>
+      <div class="ac-head" aria-hidden="true"><span></span><span>Criterion</span><span>Shown locally by</span></div>
+      <ol class="acs">
+        <li>
+          <span class="id">AC1</span>
+          <p class="crit">The <span class="nw">sign-up</span> form shows the bot check above the button, and the button stays off until the check passes.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3.5" width="14" height="11" rx="2"/><path d="M4.5 12 L7.5 9 L9.7 11.2 L12 8.8 L14 11"/><circle cx="12" cy="6.6" r="1"/></svg><span>Screenshots</span></p>
+        </li>
+        <li>
+          <span class="id">AC2</span>
+          <p class="crit">A <span class="nw">sign-up</span> with no passed check is refused, and no account is created.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4.5 L2 9 L6 13.5 M12 4.5 L16 9 L12 13.5 M10 3.5 L8 14.5"/></svg><span>A request to the local API</span></p>
+        </li>
+        <li>
+          <span class="id">AC3</span>
+          <p class="crit">A <span class="nw">sign-up</span> with a passed check creates the account and sends the welcome coupon.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 6.5 H16"/></svg><span>A full <span class="nw">sign-up</span> in the browser, and the mail catcher</span></p>
+        </li>
+        <li>
+          <span class="id">AC4</span>
+          <p class="crit">When NotABot cannot be reached, <span class="nw">sign-up</span> is refused with the outage message.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5 V8.5"/><path d="M5.2 5 A6 6 0 1 0 12.8 5"/></svg><span>The service switched off locally</span></p>
+        </li>
+        <li>
+          <span class="id">AC5</span>
+          <p class="crit">A passed check counts for one <span class="nw">sign-up</span> attempt only.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="3"/><path d="M5.8 9.2 L8 11.4 L12.4 6.8"/></svg><span>A test</span></p>
+        </li>
+        <li>
+          <span class="id">AC6</span>
+          <p class="crit">Failed checks are counted on the metrics dashboard.</p>
+          <p class="how"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M2.5 9 H15.5 M9 2.5 C6.5 5 6.5 13 9 15.5 M9 2.5 C11.5 5 11.5 13 9 15.5"/></svg><span class="tag">Production only</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p4">
+    <h2 id="p4"><span class="n">4</span>Not in this change</h2>
+    <ul class="out">
+      <li><strong>Partner login</strong><span class="why">Next week, as its own change.</span></li>
+      <li><strong>School invites</strong><span class="why">Stay as they are. Schools send them.</span></li>
+      <li><strong>Fake accounts that exist today</strong><span class="why">Not touched.</span></li>
+    </ul>
+  </section>
+
+  <section class="part" aria-labelledby="p5">
+    <h2 id="p5"><span class="n">5</span>The run</h2>
+    <dl class="run">
+      <div><dt>Run</dt><dd><code>signup-bot-check</code></dd></div>
+      <div><dt>Depth</dt><dd>Deep. 8 files, and 11 other files use the <span class="nw">sign-up</span> API, so a fresh reader checks the plan before any code</dd></div>
+      <div><dt>Files</dt><dd>8. Web app 3, API 4, config 1</dd></div>
+      <div><dt>Branch</dt><dd><code>feat/signup-bot-check</code>, from <code>main</code></dd></div>
+      <div><dt>Ready check</dt><dd><strong>Passed.</strong> The environment is up, 412 tests pass on <code>main</code>, and the browser for the screenshots works</dd></div>
+      <div><dt>Environment</dt><dd><code>scripts/dev up</code>. Web app, API and mail catcher on this machine</dd></div>
+      <div><dt>Tests</dt><dd><code>make test</code></dd></div>
+      <div><dt>Model</dt><dd>Opus 5.6, effort medium</dd></div>
+      <div><dt>Working files</dt><dd><code>.crisol/</code>, ignored by git</dd></div>
+      <div><dt>Estimate</dt><dd>About 40 minutes</dd></div>
+      <div><dt>Method</dt><dd>Crisol 1.0.0</dd></div>
+    </dl>
+  </section>
+
+</main>
+
+</body>
+</html>
+<!--
+Fixed for every change: the shared style block; five numbered parts in this order, each name in
+the left column: What you get, What we agreed, Acceptance criteria, Not in this change, The run.
+Criteria are numbered, one true or false sentence each, with how each is shown locally. Above
+about seven, they sit in named groups and the numbering runs through. The run is the label of
+eleven fields, always in the same order, and the last thing on the page.
+A repo can set: the colour block (the second style element, light and dark), and extra parts
+marked with a plus sign, between "Not in this change" and "The run".
+Free for the agent: the wording, the pictures, the questions shown, the icons, the line under the
+statement, the "settled" list, and closed blocks of detail under a criterion or an answer.
+-->

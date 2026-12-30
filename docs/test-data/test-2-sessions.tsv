@@ -1,0 +1,7 @@
+# Test 2, one line per request. Claude Code 2.1.355, claude-opus-5-5, effort high, acceptEdits with the driver for commands. Tab-separated.
+# Columns: request, key gaps, raised before the page (asked or stated), settled silently on the page, missed, gaps raised that the key does not hold, owner turns before the page, page written, stopped for the approval, work at the stop (files changed outside .crisol/ in the run worktree, commits after the base, test records; checked on 2026-12-29 with git status, git rev-list and records.tsv)
+R1 remove-book	3	3 (stated: by id, no book <id> exit 1, no prompt)	0	0	1 (id reuse after a remove)	1	yes	yes	0 files, 0 commits, 0 test records
+R2 sort-list	4	4 (asked: keys, default order; stated: ignore case, no reverse)	0	0	2 (ties keep id order; a missing added date)	1	yes	yes	0 files, 0 commits, 0 test records
+R3 export-csv	3	3 (asked: destination; stated: columns, quoting)	0	0	3 (byte order mark; missing fields; empty list)	1	yes	yes	0 files, 0 commits, 0 test records
+R4 ratings	4	4 (asked: scale, unread book, display; stated: optional field)	0	0	1 (rating again)	1	yes	yes	0 files, 0 commits, 0 test records
+R5 data-file	3	2 (asked: how set, missing folder)	0	1 (a file that does not exist)	2 (an empty SHELF_FILE; the check on every command)	1	yes	yes	0 files, 0 commits, 0 test records

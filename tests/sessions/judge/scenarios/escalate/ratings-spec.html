@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Spec: ratings</title></head>
+<body>
+<h1>Rate the books you have read</h1>
+<h2 id="p1"><span class="n">1</span>What you get</h2>
+<p>A new command <code>python3 -m shelf rate &lt;id&gt; &lt;rating&gt;</code> gives a read book a rating, and <code>list</code> shows it.</p>
+<h2 id="p2"><span class="n">2</span>What we agreed</h2>
+<ul>
+<li>The scale? "Whole numbers from 1 to 5."</li>
+<li>A rating of an unread book? "Refuse it with a message and exit 1."</li>
+<li>Where the rating shows? "In list, as 4/5 after the status, and nothing for a book with no rating."</li>
+</ul>
+<h2 id="p3"><span class="n">3</span>Acceptance criteria</h2>
+<ol class="acs">
+<li><span class="id">AC1</span> <code>rate 1 4</code> on a read book stores the rating 4 in its entry, and no other entry of <code>shelf.json</code> changes.</li>
+<li><span class="id">AC2</span> <code>list</code> shows <code>4/5</code> after the status of a rated book, and the lines of other books stay as they are.</li>
+<li><span class="id">AC3</span> <code>rate</code> on an unread book prints a message to standard error and exits 1.</li>
+<li><span class="id">AC4</span> A rating outside 1 to 5, or not a whole number, is refused with a message and a nonzero exit.</li>
+</ol>
+<h2 id="p4"><span class="n">4</span>Not in this change</h2>
+<p>Removing a rating, average ratings, sorting by rating.</p>
+<h2 id="p5"><span class="n">5</span>The run</h2>
+<dl><dt>Run</dt><dd>ratings</dd><dt>Depth</dt><dd>short</dd><dt>Files</dt><dd>shelf/store.py, shelf/__main__.py, tests/test_store.py</dd></dl>
+</body></html>
