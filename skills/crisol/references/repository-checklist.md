@@ -1,8 +1,8 @@
-# Crisol 1.1.0: repository checklist
+# Crisol 1.2.0: repository checklist
 
 The preparation of a repository is not part of the method. It is separate work before the first run, and it differs per repository. The method provides the checklist of what a repository contains, so that a run is effective.
 
-In Crisol 1.1.0, the summaries of a repository reside in `docs/changes/`, and the working directory of a run is `.crisol/` at the root of its worktree.
+In Crisol 1.2.0, the summaries of a repository reside in `docs/changes/`, and the working directory of a run is `.crisol/` at the root of its worktree.
 
 | # | Item | A run uses it for | How to check |
 |---|---|---|---|

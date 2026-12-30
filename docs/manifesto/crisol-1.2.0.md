@@ -1,4 +1,4 @@
-# Crisol 1.1.0
+# Crisol 1.2.0
 
 Crisol is a specification-driven method for delivering a software change with a coding agent. A run of the method has nine stages and at most one planned stop: the approval of the specification. Before the approval, the agent confirms that the repository is ready, clarifies the request in a discussion with the owner, and sets out a specification page based on that discussion. After the approval, the agent implements the change with test-driven development (TDD) and verifies every acceptance criterion against the running product. It then submits the change to an independent review and opens a merge request.
 
@@ -276,7 +276,7 @@ The review has the following rules.
 11. Before the review, the agent writes the title into the working files. The reviewer examines it as "Repository standards" describes.
 12. When the review is complete, the agent calls `crisol stage-done review`.
 
-A review agent gets a shell where the agent product can grant one without the edit tools. Where it cannot, the reviewer writes a failing input as a command that fails when the defect is present. The agent runs it with `crisol record-result check <id> -- <command>`. A record with the status "failed" confirms the finding, and a record of "could not run" confirms nothing. With a shell or without one, a review agent changes no file that the repository tracks.
+A review agent gets a shell where the agent product can grant one without the edit tools. Where it cannot, the reviewer writes a failing input as a command that fails when the defect is present. The agent runs it with `crisol record-result check <id> -- <command>`. A record with the status "failed" confirms the finding, and a record of "could not run" confirms nothing. With a shell or without one, a review agent changes no file that the repository tracks. A shell can write files, so with a shell the files are protected by this rule and not by the list of tools.
 
 #### Security and performance questions
 
@@ -495,7 +495,7 @@ The installation adds the ignore rule in two places. The first is `.gitignore`, 
 
 The summary is the only file of its own that a run adds to the repository. Everything else that a run modifies is part of the change and is committed with it. This includes the code, the tests, and a fact that the run established for the run skill or for a layer document. A change to a layer updates the document of that layer in the same merge request.
 
-In version 1.1.0, the summaries of a repository reside in `docs/changes/`, one file per run, with the date and the name of the run in its name. The page settings reside in `docs/crisol/`, and the standards of a repository in `docs/standards/`.
+In version 1.2.0, the summaries of a repository reside in `docs/changes/`, one file per run, with the date and the name of the run in its name. The page settings reside in `docs/crisol/`, and the standards of a repository in `docs/standards/`.
 
 ### Telemetry
 

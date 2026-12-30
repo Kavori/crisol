@@ -10,8 +10,8 @@ Everything here is public: files, commit messages, branch names and pull request
 - `skills/crisol-writing/`: the writing skill, a copy of pstack with the edits in `SOURCE.md`.
 - `agents/source/`: the two review agents, a required part of the method. `agents/<product>/` holds examples: the same two agents with the header that one product reads. They are generated, so do not edit them, and do not move them, because the CLI reads their paths from `CHECKSUMS`.
 - `tools/build-agents.py` writes `agents/<product>/`; `tools/build-checksums.py` writes `skills/crisol/CHECKSUMS`. Run both after every change under `skills/` or `agents/source/`.
-- `docs/manifesto/crisol-1.1.0.md`: the text of the method. `docs/run-lifecycle.svg`: the picture of a run, which the README and the manifesto show. `docs/examples/`: an example page that the manifesto links.
-- `docs/what-was-tested.md`: the tests of version 1.0.0, their results and their limits, and what was tested again for 1.1.0. `docs/test-data/`: the counts per test session that the page cites. The data files are records, so do not change them.
+- `docs/manifesto/crisol-1.2.0.md`: the text of the method. `docs/run-lifecycle.svg`: the picture of a run, which the README and the manifesto show. `docs/examples/`: an example page that the manifesto links.
+- `docs/what-was-tested.md`: the tests of version 1.0.0, their results and their limits, and what was tested for 1.1.0 and 1.2.0. `docs/test-data/`: the counts per test session that the page cites. The data files are records, so do not change them.
 - `docs/images/spec-with-screen.png`: the picture in the README, made from `skills/crisol/assets/examples/spec-with-screen.html`. Make it again when that page changes.
 - `tests/cli/`, `tests/repo/`: unit tests. `tests/repo/compare_sources.py` compares the writing skill with a clone of pstack, and it is not a part of the unit tests. `tests/sessions/`: the scripts that test the entry file in agent sessions. Their needs and limits are in `tests/sessions/judge/README.md`.
 - `LICENSE`: the MIT licence of this repository. `skills/crisol-writing/` has its own notice.

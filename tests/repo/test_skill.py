@@ -36,7 +36,7 @@ class TestEntryFile(unittest.TestCase):
         head = match.group(1)
         self.assertIn("name: crisol\n", head + "\n")
         self.assertNotIn("disable-model-invocation", head)
-        self.assertRegex(head, r'version: "1\.1\.0"')
+        self.assertRegex(head, r'version: "1\.2\.0"')
         description = re.search(r"^description: (.*)$", head, re.M).group(1)
         self.assertLess(len(description), 1024)
         self.assertIn("only when a person asks for a run, and never on your own initiative", description)

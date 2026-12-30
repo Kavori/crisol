@@ -3,8 +3,9 @@
 
 Each format lists read tools and a shell, and no edit tool. A product with an
 `inherit` value for the model gets it; a product without one gets no model field,
-so that the model of the session applies. Kiro CLI 3.5.0 validates only JSON agent
-files, so the Kiro files are JSON with the body as the prompt.
+so that the model of the session applies. Kiro CLI validates only JSON agent
+files (checked with 3.5.0 and 3.14.0), so the Kiro files are JSON with the body as
+the prompt.
 
 Usage: python3 tools/build-agents.py [--check]
 """

@@ -2,7 +2,7 @@
 name: crisol
 description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it only when a person asks for a run, and never on your own initiative, because a run commits and pushes.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Crisol
