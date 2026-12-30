@@ -1,14 +1,13 @@
 ---
 name: crisol
-description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it only when the owner starts a run, because a run commits and pushes.
-disable-model-invocation: true
+description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it only when a person asks for a run, and never on your own initiative, because a run commits and pushes.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Crisol
 
-A run delivers one change. It has nine stages and one planned stop, the approval of the specification page. Every change is a run, and each stage is as large as the change: for a fix of two lines, each part of the page is a line or two. The owner starts a run; you are its only author.
+A run delivers one change. It has nine stages and one planned stop, the approval of the specification page. Every change is a run, and each stage is as large as the change: for a fix of two lines, each part of the page is a line or two. Start a run only when the owner asks for one, never on your own initiative; you are its only author.
 
 A run requires a test pair for each behaviour that it adds or fixes. Each test names the behaviour or the defect that it detects; a test that names neither is not written. The key rules of this repository are in `AGENTS.md`, and no other agent relays them to you.
 
@@ -22,7 +21,7 @@ Before `start`, give the run its own worktree and branch, named after the run, f
 
 ## 1 Ready check
 
-Run `.agents/skills/crisol/scripts/crisol start <run>`. Start the product as the run skill (`run-<name>`) describes, then on the untouched branch run `.agents/skills/crisol/scripts/crisol record-result check health -- <health command>` and `.agents/skills/crisol/scripts/crisol record-result check tests -- <test command>`, then `.agents/skills/crisol/scripts/crisol stage-done ready-check`. When `start` reports a checksum mismatch, the summary names it.
+Run `.agents/skills/crisol/scripts/crisol start <run>`. Start the product as the run skill (`run-<name>`) describes, then on the untouched branch run `.agents/skills/crisol/scripts/crisol record-result check health -- <health command>` and `.agents/skills/crisol/scripts/crisol record-result check tests -- <test command>`, then `.agents/skills/crisol/scripts/crisol stage-done ready-check`. When `start` reports a checksum mismatch or a symbolic link, the summary names it.
 
 Show that the product can be operated: a process that answers is not enough. A failing test on the untouched branch does not stop the run. When the product does not start or the tests cannot run at all, stop here, say what is missing and name its item in `references/repository-checklist.md`. The owner can override; record that with `.agents/skills/crisol/scripts/crisol record-decision --owner "<owner's words>" "override: <what continues>"`, and the summary records the override. Without a run skill, find a health check yourself; if it passes, continue and write a debt line for the run skill.
 

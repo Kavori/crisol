@@ -356,8 +356,42 @@ def installed_paths(root, listed):
     return []
 
 
+def linked_paths(root, entries):
+    """Return the paths of the method that are symbolic links, relative to the root.
+
+    A path counts when the file or a folder above it is a link. CLAUDE.md counts
+    too. A broken link counts at CLAUDE.md, at a file and at the folder of a skill
+    of the method, and not at a folder above, which can belong to other skills. Where core.symlinks is false, git writes a link as a text file, so the
+    index of git names the links.
+    """
+    text_links = set()
+    if (git(["config", "--type=bool", "core.symlinks"], root) or "").strip() == "false":
+        listing = git(["ls-files", "-s", "-z"], root) or ""
+        text_links = {line.split("\t", 1)[1] for line in listing.split("\0") if line.startswith("120000 ")}
+    targets = ["CLAUDE.md"]
+    for _, listed in entries:
+        parts = listed.split("/")
+        if len(parts) >= 3 and parts[0] == "skills":
+            targets.extend("/".join([base] + parts[1:]) for base in SKILL_ROOTS)
+        elif len(parts) == 3 and parts[0] == "agents" and parts[1] in AGENT_FOLDERS:
+            targets.append(AGENT_FOLDERS[parts[1]] + "/" + parts[2])
+    found = []
+    for target in targets:
+        parts = target.split("/")
+        for count in range(1, len(parts) + 1):
+            rel = "/".join(parts[:count])
+            path = os.path.join(root, rel)
+            of_method = os.path.dirname(rel) in SKILL_ROOTS or os.path.lexists(os.path.join(root, target))
+            is_link = os.path.islink(path) and of_method
+            if is_link or (rel in text_links and os.path.isfile(path)):
+                if rel not in found:
+                    found.append(rel)
+                break
+    return found
+
+
 def check_checksums(root):
-    """Compare the installed files of the method with the checksum list."""
+    """Compare the installed files of the method with the checksum list, and name each symbolic link."""
     path = os.path.join(skill_dir(), "CHECKSUMS")
     try:
         with open(path, encoding="utf-8") as handle:
@@ -398,6 +432,13 @@ def check_checksums(root):
         notes.append("skipped %d bad lines of CHECKSUMS (lines %s)" % (len(bad), ", ".join(map(str, bad[:5]))))
     if unknown:
         notes.append("skipped %d paths of CHECKSUMS that name no installed file (%s)" % (len(unknown), ", ".join(unknown[:3])))
+    links = linked_paths(root, entries)
+    if links:
+        result["links"] = links
+        notes.append(
+            "warning: %d symbolic link%s in place of real files (%s). Replace each link with a real copy, see INSTALL.md of the method"
+            % (len(links), "" if len(links) == 1 else "s", ", ".join(links[:3]))
+        )
     if notes:
         result["note"] = "; ".join(notes)
     return result

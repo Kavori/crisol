@@ -15,9 +15,9 @@ Crisol adds no hook, no CI check, and no permission rule.
 
 ![The nine stages of a run, with the approval as the one planned stop](docs/run-lifecycle.svg)
 
-This page describes version 1.0.0. It is tested with one short run in Claude Code, up to the commit, on a small example product. No run was made in another product. See [What was tested](#what-was-tested).
+This page describes version 1.1.0. Its unit tests pass, but no agent session ran with it. Version 1.0.0 was tested with one short run in Claude Code, up to the commit, on a small example product. No run was made in another product. See [What was tested](#what-was-tested).
 
-The [manifesto](docs/manifesto/crisol-1.0.0.md) is the full text of the method.
+The [manifesto](docs/manifesto/crisol-1.1.0.md) is the full text of the method.
 
 ## Who Crisol is for
 
@@ -35,9 +35,9 @@ If one of these checks fails, the agent stops and tells you what is missing. You
 A run works better when the repository also has a run skill. This skill is named `run-<name>`, and it says how to start, test, and operate the product.
 The [repository checklist](skills/crisol/references/repository-checklist.md) lists all ten items that make a run effective.
 
-Crisol does not prepare a repository. [Jardin](https://github.com/Kavori/jardin) is a separate set of skills for that work. Its version 1.0.0 is released.
+Crisol does not prepare a repository. [Jardin](https://github.com/Kavori/jardin) is a separate set of skills for that work.
 
-## Install version 1.0.0
+## Install version 1.1.0
 
 You install Crisol by copying files into your repository: the two skills and the two review agents. There is no package and no installer.
 
@@ -62,12 +62,14 @@ Choose a small change for the first run. The commands below are for Claude Code,
 	/crisol Add a count command that prints how many books are on the list
 	```
 
+	You can also ask in your own words, for example "Use Crisol to add a count command". An agent starts a run only when a person asks, and never on its own initiative.
+
 	The agent creates a git worktree for the run. If your session is already in a worktree for this change, the agent uses that one.
 
 3. Answer the agent's questions about the product.
 4. Open the specification page from the link that the agent gives you.
 5. If the page is wrong, say what to change. If it is right, approve it in the conversation. For example, write "Approved, go ahead."
-6. If the agent asks for a decision after the approval, answer it. The run [waits for your answer](docs/manifesto/crisol-1.0.0.md#escalation).
+6. If the agent asks for a decision after the approval, answer it. The run [waits for your answer](docs/manifesto/crisol-1.1.0.md#escalation).
 7. Review the merge request that the agent opens.
 
 To see the current stage of a run, use this command at the root of its worktree, not in your main checkout:
@@ -86,7 +88,7 @@ This picture shows the page that you approve. It is one of the [example pages](s
 
 ## The nine stages
 
-Each stage leaves a result. The [run lifecycle](docs/manifesto/crisol-1.0.0.md#run-lifecycle) in the manifesto defines them.
+Each stage leaves a result. The [run lifecycle](docs/manifesto/crisol-1.1.0.md#run-lifecycle) in the manifesto defines them.
 
 | Stage | Who | Result |
 |---|---|---|
@@ -104,7 +106,7 @@ A deep run adds stage 5. The agent chooses short or deep, and you can change the
 
 ## The two enforced rules
 
-The CLI [enforces two rules](docs/manifesto/crisol-1.0.0.md#enforced-rules):
+The CLI [enforces two rules](docs/manifesto/crisol-1.1.0.md#enforced-rules):
 
 1. The agent must not implement without an approval on record. If the approval or the specification is not on record, the CLI rejects `test-fails`, `test-passes`, and `stage-done` for every stage after the approval. The CLI also rejects an approval without your words.
 2. The record of a failing test must come from a test that fails. The CLI rejects `test-fails` when the test passes.
@@ -115,7 +117,7 @@ The CLI cannot read the conversation. It stores the words that the agent passes 
 
 ## What was tested
 
-This table states what the build of version 1.0.0 tested with each example. It is not a promise of support for a product.
+This table states what the build of version 1.0.0 tested with each example. These tests were not repeated for version 1.1.0. It is not a promise of support for a product.
 
 | Product | Tested | Not verified |
 |---|---|---|

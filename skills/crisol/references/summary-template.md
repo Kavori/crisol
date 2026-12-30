@@ -1,4 +1,4 @@
-# Crisol 1.0.0: summary template
+# Crisol 1.1.0: summary template
 
 Read this file before you write the summary. Write the summary in the language that the repository sets.
 

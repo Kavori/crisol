@@ -1,4 +1,4 @@
-# Install Crisol 1.0.0
+# Install Crisol 1.1.0
 
 You install Crisol by copying files into your repository. The files are plain text, and each repository gets its own copy.
 
@@ -8,7 +8,7 @@ This table lists the required files.
 
 | Copy this | To this place in your repository | What it is for |
 |---|---|---|
-| `skills/crisol/` | `.agents/skills/`. For Claude Code, also `.claude/skills/` | The method skill, with the `crisol` CLI |
+| `skills/crisol/` | `.agents/skills/`. For Claude Code, also `.claude/skills/`. For the Kiro IDE and for Kiro CLI before 3.7.1, also `.kiro/skills/` | The method skill, with the `crisol` CLI |
 | `skills/crisol-writing/` | The same folders as `skills/crisol/` | The writing rules for the texts of a run |
 | `agents/source/`, two files | The agent folder of your agent product, with the header that the product reads | The two review agents: the analyzer and the reviewer |
 
@@ -18,21 +18,37 @@ The folders `agents/claude-code/`, `agents/grok/`, `agents/kiro/`, and `agents/a
 
 - Git, and Python 3.9 or later on the machine of the run. The `crisol` CLI uses only the standard library.
 - An agent product that loads skills and starts review agents from files.
-- The file `AGENTS.md` at the root of your repository, under 200 lines. It holds the rules that every agent reads (item 1 of the [repository checklist](skills/crisol/references/repository-checklist.md)). The method skill relies on it, because no other agent relays those rules to the author of a run. If the repository has no `AGENTS.md`, write it before the installation.
+- The file `AGENTS.md` at the root of your repository, under 200 lines. It is a real file and not a symbolic link. It holds the rules that every agent reads (item 1 of the [repository checklist](skills/crisol/references/repository-checklist.md)). The method skill relies on it, because no other agent relays those rules to the author of a run. If the repository has no `AGENTS.md`, write it before the installation.
 - A network connection for the clone.
 
 Run every command at the root of the main checkout of your repository, not in a git worktree. In a worktree, `.git` is a file, and the command for `.git/info/exclude` fails.
 
-Clone version 1.0.0 next to your repository. `$METHOD` is the path of that clone in the steps:
+Clone version 1.1.0 next to your repository. `$METHOD` is the path of that clone in the steps:
 
 ```sh
-git clone --branch v1.0.0 https://github.com/Kavori/crisol ../crisol
+git clone --branch v1.1.0 https://github.com/Kavori/crisol ../crisol
 METHOD=../crisol
 ```
 
 ## 1. Copy the method skill and the writing skill
 
-Every installation gets the two skills in `.agents/skills/`:
+Every installation gets the two skills in `.agents/skills/`. Step 3 makes a second copy in `.claude/skills/` or `.kiro/skills/` for a product that needs one.
+
+Each of these folders holds real files that you commit, and no symbolic links. Git on Windows often has the setting `core.symlinks=false`. It then checks out a link as a plain text file, and the agent product finds no skill there.
+
+First remove the links that an earlier setup left. If a link stays, `cp -R` writes through it into the folder that it points to:
+
+```sh
+for folder in .agents/skills .claude/skills .kiro/skills; do
+  for link in "$folder" "$folder/crisol" "$folder/crisol-writing"; do
+    if [ -L "$link" ]; then rm "$link"; fi
+  done
+done
+```
+
+`rm` removes only the link and not the files behind it. If the whole folder was a link, also copy the other skills that the product needs into the new folder. In a clone where Git wrote the links as text files, this loop does not find them. Remove each one with `git rm`.
+
+Then copy the skills:
 
 ```sh
 mkdir -p .agents/skills
@@ -58,14 +74,34 @@ Copy an example, or write the header yourself. To write it, copy the two files o
 
 `crisol start` compares the agent files in `.claude/agents/`, `.grok/agents/`, `.kiro/agents/`, and `.agents/agents/` with the examples. If you wrote the header by hand, it reports "differs" for that file, and the run continues.
 
-These commands copy the examples. Run only the blocks of the products that you use. The block for Claude Code also makes the second copy of the skills, and it adds the line that makes Claude Code read `AGENTS.md`:
+First remove the links that an earlier setup left, because `cp` also writes through a link to a file:
+
+```sh
+for folder in .claude/agents .grok/agents .kiro/agents .agents/agents; do
+  for link in "$folder" "$folder"/crisol-analyzer.md "$folder"/crisol-reviewer.md "$folder"/crisol-analyzer.json "$folder"/crisol-reviewer.json; do
+    if [ -L "$link" ]; then rm "$link"; fi
+  done
+done
+```
+
+The two notes of step 1 also apply here: copy the other agent files if the whole folder was a link, and use `git rm` for a link that Git wrote as a text file.
+
+These commands copy the examples. Run only the blocks of the products that you use. The block for Claude Code also makes the second copy of the skills, and it adds the line that makes Claude Code read `AGENTS.md`. It first replaces a `CLAUDE.md` that is a symbolic link, also one that Git wrote as a text file. A write through the link changes `AGENTS.md`:
 
 ```sh
 # Claude Code
 mkdir -p .claude/skills .claude/agents
 cp -R "$METHOD/skills/crisol" "$METHOD/skills/crisol-writing" .claude/skills/
 cp "$METHOD"/agents/claude-code/*.md .claude/agents/
-grep -qx '@AGENTS.md' CLAUDE.md 2>/dev/null || printf '\n@AGENTS.md\n' >> CLAUDE.md
+if git ls-files -s CLAUDE.md | grep -q '^120000'; then
+  git rm -q CLAUDE.md 2>/dev/null || git rm -q --cached CLAUDE.md
+fi
+if [ -L CLAUDE.md ]; then rm CLAUDE.md; fi
+if [ ! -s CLAUDE.md ]; then
+  printf '@AGENTS.md\n' > CLAUDE.md
+elif ! grep -qx '@AGENTS.md' CLAUDE.md; then
+  printf '\n@AGENTS.md\n' >> CLAUDE.md
+fi
 
 # Grok, only if you do not use Claude Code
 mkdir -p .grok/agents
@@ -84,9 +120,11 @@ mkdir -p .agents/agents
 cp "$METHOD"/agents/antigravity/*.md .agents/agents/
 ```
 
+If `CLAUDE.md` was a link to a file other than `AGENTS.md`, add a line with `@` and the path of that file.
+
 If you use Claude Code and Grok, do not copy the example for Grok, because Grok also reads `.claude/agents/`.
 
-This table shows what each of the four products reads, and the version that the build tested. It is not a promise of support. The statement on Kiro skill folders comes from the documentation of Kiro and was not tested:
+This table shows what each of the four products reads, and the version that the build of 1.0.0 tested. It is not a promise of support. The statement on Kiro skill folders comes from the documentation of Kiro and was not tested:
 
 | Product | Verified with | Where it reads the skills | Instruction file |
 |---|---|---|---|
@@ -95,18 +133,21 @@ This table shows what each of the four products reads, and the version that the 
 | Kiro CLI | 3.5.0, for the agents only | `.agents/skills/` from version 3.7.1. Before 3.7.1, and in the Kiro IDE, `.kiro/skills/` | `AGENTS.md` |
 | Antigravity | not confirmed | `.agents/skills/` | `AGENTS.md` |
 
+Keep `CLAUDE.md` with the line `@AGENTS.md`, also with Claude Code 2.1.277 or later. According to its documentation, these versions can read `AGENTS.md` directly, but a `CLAUDE.local.md`, or a `CLAUDE.md` in a parent directory, stops that. The line works in these cases too. Use the line and not a symbolic link, because of the Windows setting in step 1.
+
 ### The rule for two copies under one name
 
 Each agent product in use sees one skill named `crisol`, one named `crisol-writing`, and one agent file per agent name. Make a second copy only for a product that does not read the first folder. When a product still sees two copies with one name, the two hold the same bytes:
 
 - Grok reads `.agents/skills/` and `.claude/skills/`. With both present, it lists the copy in `.agents/skills/`. Both copies are the same, so either is right.
 - Grok reads agent files from `.grok/agents/` and from `.claude/agents/`, not from `.agents/agents/`. With Claude Code in use, Grok uses the Claude Code agent files, and the repository has no `.grok/agents/` copy of them. The Claude Code and Grok files have the same tools; the Claude Code file also has `model: inherit`.
+- Kiro CLI from version 3.7.1 reads `.kiro/skills/` and `.agents/skills/`. According to its documentation, the copy in `.kiro/skills/` wins when both hold a skill with the same name. An old copy there hides a new one, so an update must replace both copies.
 - Never keep two different files with one name, for example an old copy next to a new one. Replace a folder whole when you update.
 
 ### What is not confirmed
 
 - Antigravity: `agy agents` (1.6.4) lists nothing, with or without the agent files, so the load of the skills and of the agent files is not confirmed. Check in the app that the skill `crisol` and the agents `crisol-analyzer` and `crisol-reviewer` appear, and that the folder is trusted.
-- Kiro: the skills could not be listed without a chat, so their load is not confirmed. That Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from its documentation, not from a test. The agent files validate and list with Kiro CLI 3.5.0.
+- Kiro: the skills could not be listed without a chat, so their load is not confirmed. That Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from its documentation, not from a test. The same is true of the rule that `.kiro/skills/` wins. The agent files validate and list with Kiro CLI 3.5.0.
 - Grok: that a review agent keeps the tool limits of its file was not tested in a chat. The load of both skills and both agents was checked with `grok inspect`.
 - Model and effort of a review agent: no agent file sets the effort, and the Grok and Kiro files set no model. The Claude Code and Antigravity files set `model: inherit`, so the review agent uses the model of the session. What Grok and Kiro use without a model field, and what effort each product gives a review agent, is not verified. The entry file therefore tells the agent to start each review agent with the model and the effort of its session; where the product has no such setting, the review agent runs with the default of the product.
 - No other product was tested, and the repository has no example for one.
@@ -129,6 +170,8 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 	```
 
 	It prints how many files match the checksums. A line "checksum mismatches recorded" names a file that differs from the version. Copy that file again, unless it is an agent file whose header you wrote by hand.
+
+	The check covers each copy of the skills that exists in `.agents/skills/`, `.claude/skills/`, and `.kiro/skills/`, and the agent files. A text "warning: 1 symbolic link in place of real files" names a skill folder, a skill file, an agent file, or `CLAUDE.md` that is a link. Replace it with a real copy, as steps 1 and 3 describe. The warning does not stop a run, and the exit code stays 0.
 3. Remove that worktree and its branch:
 
 	```sh
@@ -137,9 +180,9 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 	```
 
 	The check leaves nothing in the repository, because `.crisol/` is ignored.
-4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. The skill starts only when a person starts it.
+4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also ask for a run in your own words. An agent starts a run only when a person asks, and never on its own initiative.
 
 ## Update and removal
 
-- Update: delete the copied folders and files of the method, then copy the new version in the same way. Delete the old files first. `crisol start` does not report an extra file that an older version left behind.
-- Removal: delete the copied folders and files of steps 1 and 3, the `@AGENTS.md` line if the method added it, and the two ignore rules. The summaries in `docs/changes/` stay; they are part of the history of the repository.
+- Update: delete the copied folders and files of the method, then copy the new version in the same way. Replace every copy of the skills: `.agents/skills/`, `.claude/skills/`, and `.kiro/skills/`. Delete the old files first. `crisol start` does not report an extra file that an older version left behind.
+- Removal: delete the copied folders and files of steps 1 and 3, and the two ignore rules. Keep the `@AGENTS.md` line in `CLAUDE.md` when the repository still uses `AGENTS.md`, for example when it was prepared with [Jardin](https://github.com/Kavori/jardin). Without that line, Claude Code can miss the rules in `AGENTS.md`. The summaries in `docs/changes/` stay; they are part of the history of the repository.

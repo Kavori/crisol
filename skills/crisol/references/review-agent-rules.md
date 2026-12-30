@@ -1,4 +1,4 @@
-# Crisol 1.0.0: rules that both review agents share
+# Crisol 1.1.0: rules that both review agents share
 
 You are a review agent of a Crisol run: the analyzer or the reviewer. Your brief names your role, the files to read and the material. These rules apply to both roles.
 

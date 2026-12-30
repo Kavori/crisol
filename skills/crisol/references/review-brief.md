@@ -1,4 +1,4 @@
-# Crisol 1.0.0: the brief to a review agent
+# Crisol 1.1.0: the brief to a review agent
 
 Read this file before you write a brief to the analyzer or to the reviewer. A review agent starts with a fresh context and does not see the Crisol skill, the conversation or your reasoning. The brief is all it knows, so write it for a reader who has seen none of the work, with the outcome first.
 
