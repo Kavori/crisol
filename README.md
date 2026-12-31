@@ -15,7 +15,7 @@ Crisol adds no hook, no CI check, and no permission rule.
 
 ![The nine stages of a run, with the approval as the one planned stop](docs/run-lifecycle.svg)
 
-This page describes version 1.3.0. Its unit tests pass, but no agent session ran with it. Its new rule, that an agent starts a run itself for any change it is given, is therefore not tested in a session. Version 1.1.0 was tested with two runs in Kiro CLI and one in the Kiro IDE, up to the push of one commit. Version 1.0.0 was tested with one short run in Claude Code, up to the commit. All runs used a small example product, and none opened a merge request. See [What was tested](#what-was-tested).
+This page describes version 1.3.0. Its unit tests pass. One interactive session in Claude Code tested its new rule, that an agent starts a run itself for any change it is given. The request did not name Crisol. The agent started a run and stopped at the specification page to ask for the approval. The session ended there, so it does not cover the later stages. Version 1.1.0 was tested with two runs in Kiro CLI and one in the Kiro IDE, up to the push of one commit. Version 1.0.0 was tested with one short run in Claude Code, up to the commit. Each run was one small change in a throwaway repository, and none opened a merge request. See [What was tested](#what-was-tested).
 
 The [manifesto](docs/manifesto/crisol-1.3.0.md) is the full text of the method.
 
@@ -117,11 +117,11 @@ The CLI cannot read the conversation. It stores the words that the agent passes 
 
 ## What was tested
 
-This table states what was tested with each example. The tests of Kiro used version 1.1.0, and the other tests used version 1.0.0. It is not a promise of support for a product.
+This table states what was tested with each example. The tests of Kiro used version 1.1.0. The session with Claude Code 2.1.358 used version 1.3.0, and the other tests used version 1.0.0. It is not a promise of support for a product.
 
 | Product | Tested | Not verified |
 |---|---|---|
-| Claude Code | One installation and one short run with version 2.1.355 | A deep run, a run with the released CLI, and a run in which the agent itself pushes and opens the merge request. The tested run used the CLI from before two later fixes |
+| Claude Code | One installation and one short run with version 2.1.355. One run with version 2.1.358, up to the request for the approval, which the agent started itself | A deep run, the stages after the approval with the released CLI, what the agent does when nobody is present to approve, and a run in which the agent itself pushes and opens the merge request. The run with version 2.1.355 used the CLI from before two later fixes |
 | Grok (terminal) | Version 1.0.112 lists both skills and both review agents | A full run, and whether a review agent keeps the tool limits of its file |
 | Kiro CLI | Version 3.14.0 loads both skills from `.agents/skills/` and both review agents. One short run and one deep run, up to the push of one commit | An interactive session. The stop for the approval held in the run whose request asked for it. In the other run, with nobody present, the agent recorded the request as the approval |
 | Kiro IDE | Version 1.7.76 loads both skills from `.agents/skills/` and both review agents. One short run, up to the push of one commit, and one deep run, up to the start of the implementation | A complete deep run, and which copy a chat uses when a skill is in two folders |

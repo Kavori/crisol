@@ -133,11 +133,11 @@ kiro-cli agent validate --path .kiro/agents/crisol-analyzer.json
 kiro-cli agent validate --path .kiro/agents/crisol-reviewer.json
 ```
 
-This table shows what each product reads, and the version that was tested. The tests of Claude Code and Grok used version 1.0.0, and the tests of Kiro used version 1.1.0. It is not a promise of support:
+This table shows what each product reads, and the version that was tested. The tests of Claude Code 2.1.355 and Grok used version 1.0.0, the test of Claude Code 2.1.358 used version 1.3.0, and the tests of Kiro used version 1.1.0. It is not a promise of support:
 
 | Product | Verified with | Where it reads the skills | Instruction file |
 |---|---|---|---|
-| Claude Code | 2.1.355 | `.claude/skills/` | `CLAUDE.md` with the line `@AGENTS.md` |
+| Claude Code | 2.1.355, and 2.1.358 up to the specification page | `.claude/skills/` | `CLAUDE.md` with the line `@AGENTS.md` |
 | Grok (terminal) | 1.0.112 | `.agents/skills/` | `AGENTS.md` |
 | Kiro CLI | 3.14.0 | `.agents/skills/` from version 3.7.1, according to its documentation. Before 3.7.1, `.kiro/skills/` | `AGENTS.md` |
 | Kiro IDE | 1.7.76 | `.agents/skills/`. Older versions, `.kiro/skills/` | `AGENTS.md` |
@@ -194,7 +194,7 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 	```
 
 	The check leaves nothing in the repository, because `.crisol/` is ignored.
-4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also state the change in your own words. The agent starts a run itself for any change it is given, even when the request does not name Crisol. No agent session has tested this rule yet. If no run starts, name Crisol in the request. The agent stops at the specification page until you approve it.
+4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also state the change in your own words. The agent starts a run itself for any change it is given, even when the request does not name Crisol. One interactive session in Claude Code on macOS tested this rule with one small change. No other product was tested with it. If no run starts, name Crisol in the request. The agent stops at the specification page until you approve it.
 
 ## Update and removal
 

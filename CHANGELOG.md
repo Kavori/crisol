@@ -11,7 +11,10 @@ The CLI and the review agents did not change.
 
 To update, follow "Update and removal" in [`INSTALL.md`](INSTALL.md). Replace every copy of the skills. After the update, a request for a change is enough to start a run.
 
-The unit tests cover the CLI and the checks of this repository. No agent session ran with the new rule. See [What was tested](docs/what-was-tested.md#version-130).
+Tested:
+
+- One interactive session in Claude Code 2.1.358 on macOS, with a request that did not name Crisol. The agent started a run, wrote the specification page, and asked for the approval. The session ended there. It does not cover the later stages, or a session in which nobody is present to approve. See [What was tested](docs/what-was-tested.md#version-130) for the limits.
+- The unit tests cover the CLI and the checks of this repository.
 
 ## 1.2.0
 
