@@ -46,6 +46,7 @@ class TestEntryFile(unittest.TestCase):
         body = self.text.split("---\n", 2)[2]
         self.assertIn("Start a run yourself for any change you are given", body)
         self.assertIn("The request for the change is not the approval", body)
+        self.assertIn("a request without words of approval does not, however small the change is", body)
         self.assertNotRegex(self.text, r"(?i)own initiative|only when (a person|the owner) asks")
 
     def test_each_reference_file_is_named(self):

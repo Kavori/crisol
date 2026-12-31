@@ -37,7 +37,7 @@ Copy `references/spec-page-template.html` to `.crisol/spec.html`, fill it by han
 
 ## 4 Approval
 
-Stop at the page and wait for the owner's approval in the conversation. The request for the change is not the approval. Write no test file and no code until the approval is on record: the approval fixes what the tests prove. When the owner tells you to start, record those words as the approval first. Pass the owner's words exactly: `.agents/skills/crisol/scripts/crisol stage-done approval "<owner's words>"`. If the answer changes a decision, update the page first, then record the approval.
+Stop at the page and wait for the owner's approval in the conversation. The request for the change is not the approval. Write no test file and no code until the approval is on record: the approval fixes what the tests prove. When the owner has the page and tells you to start, record those words as the approval first. Pass the owner's words exactly: `.agents/skills/crisol/scripts/crisol stage-done approval "<owner's words>"`. If the answer changes a decision, update the page first, then record the approval.
 
 Small fix: when the owner states the approval with the request or during the discussion, record those words as soon as the ready check is on record. Only the owner makes a run a small fix; a request without words of approval does not, however small the change is. Write the page anyway, without waiting for it to be read; part 5 of the summary quotes the words and lists every decision of the run. When a question that belongs to the owner arises after such an early approval, escalate.
 
