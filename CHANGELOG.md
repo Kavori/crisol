@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0
+
+Changed:
+
+- An agent starts a run itself for any change it is given, from the smallest to the biggest. The request does not need to name Crisol. Before, an agent started a run only when a person asked for one.
+- The entry file and the manifesto state that the request does not approve the specification. The agent stops at the specification page until the owner approves it. The owner can still state the approval with the request, and the run is then a small fix. The merge stays with the owner, as before.
+
+The CLI and the review agents did not change.
+
+To update, follow "Update and removal" in [`INSTALL.md`](INSTALL.md). Replace every copy of the skills. After the update, a request for a change is enough to start a run.
+
+Tested:
+
+- One interactive session in Claude Code 2.1.358 on macOS, with a request that did not name Crisol. The agent started a run, wrote the specification page, and asked for the approval. The session ended there. It does not cover the later stages, or a session in which nobody is present to approve. See [What was tested](docs/what-was-tested.md#version-130) for the limits.
+- The unit tests cover the CLI and the checks of this repository.
+
 ## 1.2.0
 
 Changed:

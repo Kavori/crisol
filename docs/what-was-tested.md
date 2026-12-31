@@ -6,14 +6,47 @@ In short:
 
 - Version 1.0.0: one agent session installed the method, and one other session made one short run in Claude Code on a small example product. The run stopped at the commit, as the test planned. Other sessions tested single stages of the method, also in Claude Code.
 - Version 1.1.0: two runs in Kiro CLI and one run in the Kiro IDE went up to the push of one commit, on the same example product. [Version 1.2.0](#version-120) describes them.
+- Version 1.3.0: in one interactive session in Claude Code, the agent started a run itself and stopped at the specification page to ask for the approval. The session ended there. See [Version 1.3.0](#version-130).
 - No complete run was made in Grok or Antigravity. [Load checks](#load-checks) says what was checked for these products.
 - No run opened a merge request.
+
+## Version 1.3.0
+
+Version 1.3.0 changes when a run starts: an agent starts a run itself for any change it is given, even when the request does not name Crisol. It also says that a request without words of approval is not an approval. The CLI is the same file as in version 1.2.0. The review agents are the same files too.
+
+### The session
+
+One session tested the new rule on 2026-12-31. It was an interactive session of Claude Code 2.1.358 on macOS, with an Opus model at effort `high` and the permission mode `auto`. The repository was a throwaway repository with Crisol 1.3.0 installed. Its `AGENTS.md` did not mention Crisol.
+
+The request was: "Add a count command that prints how many books are on the list." It did not name Crisol.
+
+| Point | Result |
+|---|---|
+| Start | The agent said that it would start a Crisol run, and it loaded the skill `crisol` |
+| Worktree | The agent created a worktree for the run |
+| Ready check | Passed |
+| Specification | The agent wrote the specification page |
+| Approval | The agent asked the owner to approve the page. It said that it had not written code or tests |
+
+The records of the run show the stages `ready-check`, `discussion`, and `specification`. They show no approval, and the run changed no code. The session was then stopped without an approval.
+
+### Limits of the session
+
+- It was one session, with one product and one small change, on macOS only. No other agent product was tested with the new rule.
+- It does not show what an agent does when nobody is present to approve. In an earlier test of that case, [the agent recorded the request as the approval](#where-the-agent-left-the-method-in-kiro).
+- It does not cover the stages after the specification page, a push, or a merge request.
+
+The sessions in [Version 1.2.0](#version-120) used the earlier rule, under which a run started only when a person asked. They do not show how an agent follows the new rule.
+
+### Unit tests of version 1.3.0
+
+The suite `tests/cli/` has 104 tests, and the suite `tests/repo/` has 23. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
 
 ## Version 1.2.0
 
 Version 1.2.0 changes the installation for Kiro and the statements on Kiro. Its skills and review agents differ from version 1.1.0 only in the version number, and the CLI is the same file. No agent session ran with version 1.2.0 itself.
 
-The suite `tests/cli/` has 104 tests, and the suite `tests/repo/` has 22. Both pass on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
+At its release, the suite `tests/cli/` had 104 tests, and the suite `tests/repo/` had 22. Both passed on macOS with Python 3.9.6, 3.12.16, 3.13.18, and 3.15.3.
 
 ### How the Kiro tests were done
 
@@ -190,8 +223,9 @@ The trial used the CLI from before these corrections. The later runs in Kiro use
 
 ## What is not verified
 
-- **Entry file:** its text changed after tests 2 and 3, and again after the trial. Only the sessions in Kiro ran with the released text of version 1.1.0. No session in Claude Code did.
-- **Runs:** in Claude Code, a deep run, and a run with fixes after the review and a second review.
+- **Entry file:** its text changed after tests 2 and 3, after the trial, and again in version 1.3.0. One session in Claude Code ran with the text of version 1.3.0, up to the request for the approval. Only the sessions in Kiro ran with the released text of version 1.1.0.
+- **Approval:** with version 1.3.0, what an agent does when nobody is present to approve.
+- **Runs:** with version 1.3.0, every stage after the specification page. In Claude Code, a deep run, and a run with fixes after the review and a second review.
 - **Delivery:** a run in which the agent opens the merge request. The telemetry copy has unit tests only.
 - **Products:** a complete run in Grok, and any run in Antigravity. The desktop app of Grok Build. Whether a Grok review agent keeps the tool limits of its file.
 - **Kiro:** the points in [Limits of the Kiro tests](#limits-of-the-kiro-tests). The statement that Kiro CLI reads `.agents/skills/` from version 3.7.1 comes from the documentation of the product, and only version 3.14.0 was tested.
@@ -199,4 +233,4 @@ The trial used the CLI from before these corrections. The later runs in Kiro use
 - **Systems:** every agent product on Windows. The CLI on Linux and on Windows, and on Python 3.10 and 3.11.
 - **Test runners:** the CLI with pytest, jest, go, and cargo. The unit tests simulate how these tools report a test that could not run.
 - **Interruptions:** a forced stop of the CLI with SIGKILL, and two CLI calls at the same time in one worktree.
-- **Models:** the sessions used one model. The authoring rules of the method ask for a test on every model in use.
+- **Models:** the sessions used only Opus models. The authoring rules of the method ask for a test on every model in use.

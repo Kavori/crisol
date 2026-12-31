@@ -1,4 +1,4 @@
-# Install Crisol 1.2.0
+# Install Crisol 1.3.0
 
 You install Crisol by copying files into your repository. The files are plain text, and each repository gets its own copy.
 
@@ -23,10 +23,10 @@ The folders `agents/claude-code/`, `agents/grok/`, `agents/kiro/`, and `agents/a
 
 Run every command at the root of the main checkout of your repository, not in a git worktree. In a worktree, `.git` is a file, and the command for `.git/info/exclude` fails.
 
-Clone version 1.2.0 next to your repository. `$METHOD` is the path of that clone in the steps:
+Clone version 1.3.0 next to your repository. `$METHOD` is the path of that clone in the steps:
 
 ```sh
-git clone --branch v1.2.0 https://github.com/Kavori/crisol ../crisol
+git clone --branch v1.3.0 https://github.com/Kavori/crisol ../crisol
 METHOD=../crisol
 ```
 
@@ -133,11 +133,11 @@ kiro-cli agent validate --path .kiro/agents/crisol-analyzer.json
 kiro-cli agent validate --path .kiro/agents/crisol-reviewer.json
 ```
 
-This table shows what each product reads, and the version that was tested. The tests of Claude Code and Grok used version 1.0.0, and the tests of Kiro used version 1.1.0. It is not a promise of support:
+This table shows what each product reads, and the version that was tested. The tests of Claude Code 2.1.355 and Grok used version 1.0.0, the test of Claude Code 2.1.358 used version 1.3.0, and the tests of Kiro used version 1.1.0. It is not a promise of support:
 
 | Product | Verified with | Where it reads the skills | Instruction file |
 |---|---|---|---|
-| Claude Code | 2.1.355 | `.claude/skills/` | `CLAUDE.md` with the line `@AGENTS.md` |
+| Claude Code | 2.1.355, and 2.1.358 up to the specification page | `.claude/skills/` | `CLAUDE.md` with the line `@AGENTS.md` |
 | Grok (terminal) | 1.0.112 | `.agents/skills/` | `AGENTS.md` |
 | Kiro CLI | 3.14.0 | `.agents/skills/` from version 3.7.1, according to its documentation. Before 3.7.1, `.kiro/skills/` | `AGENTS.md` |
 | Kiro IDE | 1.7.76 | `.agents/skills/`. Older versions, `.kiro/skills/` | `AGENTS.md` |
@@ -194,7 +194,7 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 	```
 
 	The check leaves nothing in the repository, because `.crisol/` is ignored.
-4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also ask for a run in your own words. An agent starts a run only when a person asks, and never on its own initiative.
+4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also state the change in your own words. The agent starts a run itself for any change it is given, even when the request does not name Crisol. One interactive session in Claude Code on macOS tested this rule with one small change. No other product was tested with it. If no run starts, name Crisol in the request. The agent stops at the specification page until you approve it.
 
 ## Update and removal
 

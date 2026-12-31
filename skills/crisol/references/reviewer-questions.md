@@ -1,4 +1,4 @@
-# Crisol 1.2.0: the reviewer's questions
+# Crisol 1.3.0: the reviewer's questions
 
 These are the criteria of the reviewer.
 

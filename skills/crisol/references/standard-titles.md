@@ -1,6 +1,6 @@
-# Crisol 1.2.0: default standard for titles
+# Crisol 1.3.0: default standard for titles
 
-This file holds one default standard of Crisol 1.2.0. The Crisol method states when a default applies and how a repository replaces it. This is the first version of the standard.
+This file holds one default standard of Crisol 1.3.0. The Crisol method states when a default applies and how a repository replaces it. This is the first version of the standard.
 
 With a squash merge, the title of the merge request is often the only text of the change in the log of the target branch. The standard therefore requires a title that states the change. The reason for the change is in part 2 of the summary, which is committed with the change. A commit body is optional, and the standard has no rule for it. The standard has the following text.
 

@@ -1,4 +1,4 @@
-# Crisol 1.2.0
+# Crisol 1.3.0
 
 Crisol is a specification-driven method for delivering a software change with a coding agent. A run of the method has nine stages and at most one planned stop: the approval of the specification. Before the approval, the agent confirms that the repository is ready, clarifies the request in a discussion with the owner, and sets out a specification page based on that discussion. After the approval, the agent implements the change with test-driven development (TDD) and verifies every acceptance criterion against the running product. It then submits the change to an independent review and opens a merge request.
 
@@ -6,7 +6,7 @@ Crisol is a specification-driven method for delivering a software change with a 
 
 This document specifies the complete method: its principles, roles, stages, artifacts, command-line tool and repository requirements. It addresses the people who direct runs, who maintain a repository that uses Crisol, or who maintain Crisol itself. The rules of a section are numbered, so that a rule can be cited by its section and its number, for example "Verification, rule 2".
 
-Crisol is meant for every change that an agent makes to a repository, however small. Each stage is proportionate to the change, so a fix of two lines is still a run. The preparation of a repository and the installation of the method are outside a run.
+Every change that an agent makes to a repository goes through Crisol, from the smallest to the biggest. Each stage is proportionate to the change, so a fix of two lines is still a run. The preparation of a repository and the installation of the method are outside a run.
 
 The document is normative as a whole. A sentence in the present tense states how a run proceeds or what the CLI does.
 
@@ -46,7 +46,7 @@ The following terms have one meaning throughout the document.
 | Term | Definition |
 |---|---|
 | Run | One execution of the method for one change. It starts with the ready check and is complete when the merge request exists. While its worktree exists, the same run also handles review comments |
-| Crisol skill | The text of the method, in the form of one skill. A run starts with it when the owner asks |
+| Crisol skill | The text of the method, in the form of one skill. The agent starts a run with it for any change that it is given |
 | Review agent | An agent that starts with a fresh context, has no edit tool and returns text. The analyzer and the reviewer are the review agents of the method |
 | Ready check | The check that the local environment starts, that the product can be operated and that the tests can execute |
 | Discussion | The exchange between the agent and the owner that precedes the specification |
@@ -87,7 +87,7 @@ The following terms have one meaning throughout the document.
 
 ## Run lifecycle
 
-A run starts when the owner asks for one with a request. The owner invokes the Crisol skill, or the agent invokes it because the owner asked. The agent must not start a run on its own initiative, because a run commits and pushes. Before `crisol start`, the agent gives the run a worktree and a branch of its own, named after the run, from the default branch. When the session already is in a worktree of its own for this change, the agent uses it and creates no other. A run then passes through nine stages.
+A run starts when the agent is given a change. The agent invokes the Crisol skill itself, even when the request does not name Crisol. The owner can also invoke the skill with a request. The start of a run approves nothing. The agent stops at the specification page until the owner approves it, except in a small fix, where the owner has already stated the approval. The merge is the owner's decision. Before `crisol start`, the agent gives the run a worktree and a branch of its own, named after the run, from the default branch. When the session already is in a worktree of its own for this change, the agent uses it and creates no other. A run then passes through nine stages.
 
 ![The nine stages of a run, with the approval as the one planned stop](../run-lifecycle.svg)
 
@@ -186,7 +186,7 @@ The approval has the following rules.
 
 1. The owner gives the approval in the conversation. The agent passes the owner's words, exactly as given, to `crisol stage-done approval`, which records them with the time and the fingerprint. It takes the words from the conversation, not from its own summary of them. The CLI has no access to the conversation. The record therefore holds the words, and anyone can compare them with the conversation.
 2. An approval with a change is one approval. If the owner's answer changes a decision, the agent updates the page and records the change. It records the approval after that, so that the fingerprint is of the page as approved. There is no second approval.
-3. The owner can give the approval with the request or during the discussion. Only such an approval makes a run a small fix. The agent must not declare one. The agent passes the owner's words, exactly as given, to `crisol stage-done approval` as soon as `crisol stage-done ready-check` is on record. The agent must still write the page before it implements, as the record, and the run does not wait for the owner to read it. The CLI takes the fingerprint when `crisol stage-done specification` records that the page is complete. When a question that belongs to the owner arises after an early approval, the agent escalates. Because no one has read the page in such a run, the summary must quote the owner's words and list every decision of the run.
+3. The owner can give the approval with the request or during the discussion. Only such an approval makes a run a small fix. The agent must not declare one. A request without words of approval is not an approval, however small the change is. The agent passes the owner's words, exactly as given, to `crisol stage-done approval` as soon as `crisol stage-done ready-check` is on record. The agent must still write the page before it implements, as the record, and the run does not wait for the owner to read it. The CLI takes the fingerprint when `crisol stage-done specification` records that the page is complete. When a question that belongs to the owner arises after an early approval, the agent escalates. Because no one has read the page in such a run, the summary must quote the owner's words and list every decision of the run.
 4. The agent must not implement without an approval on record. The CLI enforces this rule. See "Enforced rules".
 
 ### Plan and analysis
@@ -495,7 +495,7 @@ The installation adds the ignore rule in two places. The first is `.gitignore`, 
 
 The summary is the only file of its own that a run adds to the repository. Everything else that a run modifies is part of the change and is committed with it. This includes the code, the tests, and a fact that the run established for the run skill or for a layer document. A change to a layer updates the document of that layer in the same merge request.
 
-In version 1.2.0, the summaries of a repository reside in `docs/changes/`, one file per run, with the date and the name of the run in its name. The page settings reside in `docs/crisol/`, and the standards of a repository in `docs/standards/`.
+In version 1.3.0, the summaries of a repository reside in `docs/changes/`, one file per run, with the date and the name of the run in its name. The page settings reside in `docs/crisol/`, and the standards of a repository in `docs/standards/`.
 
 ### Telemetry
 
@@ -744,7 +744,7 @@ The repository checklist has the following rules.
 
 This section addresses the people who write and maintain the Crisol skill. The text of the method is one skill: an entry file and reference files. The entry file holds the stages in their order, the rules of every run and the known pitfalls, with the most important instructions first. It has fewer than 500 lines and fewer than 5,000 tokens, because at least one agent product keeps only that much of a skill after the context is compacted.
 
-The description of the skill states what the skill does and when it applies. It also states that an agent starts a run only when a person asks, because a run commits and pushes.
+The description of the skill states what the skill does and when it applies. It also states that an agent starts a run itself for any change that it is given, and that the request does not approve the specification.
 
 A reference file holds what one stage requires: the page template, the summary template, a standard, or the questions of the reviewer. The entry file names each reference file together with the moment at which the agent reads it. A reference file does not refer to another reference file.
 
