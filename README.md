@@ -15,14 +15,14 @@ Crisol adds no hook, no CI check, and no permission rule.
 
 ![The nine stages of a run, with the approval as the one planned stop](docs/run-lifecycle.svg)
 
-This page describes version 1.2.0. Its unit tests pass, but no agent session ran with it. Its skills and review agents differ from version 1.1.0 only in the version number. Version 1.1.0 was tested with two runs in Kiro CLI and one in the Kiro IDE, up to the push of one commit. Version 1.0.0 was tested with one short run in Claude Code, up to the commit. All runs used a small example product, and none opened a merge request. See [What was tested](#what-was-tested).
+This page describes version 1.3.0. Its unit tests pass, but no agent session ran with it. Its new rule, that an agent starts a run itself for any change it is given, is therefore not tested in a session. Version 1.1.0 was tested with two runs in Kiro CLI and one in the Kiro IDE, up to the push of one commit. Version 1.0.0 was tested with one short run in Claude Code, up to the commit. All runs used a small example product, and none opened a merge request. See [What was tested](#what-was-tested).
 
-The [manifesto](docs/manifesto/crisol-1.2.0.md) is the full text of the method.
+The [manifesto](docs/manifesto/crisol-1.3.0.md) is the full text of the method.
 
 ## Who Crisol is for
 
 Crisol is for people who direct a coding agent in a git repository on GitLab or GitHub. Use it to approve what the agent builds before it writes code.
-It applies to every change, however small. For a fix of two lines, each part of the specification is one or two lines long.
+Every change goes through Crisol, from the smallest to the biggest. For a fix of two lines, each part of the specification is one or two lines long.
 
 At the start of a run, the agent checks two conditions:
 
@@ -37,7 +37,7 @@ The [repository checklist](skills/crisol/references/repository-checklist.md) lis
 
 Crisol does not prepare a repository. [Jardin](https://github.com/Kavori/jardin) is a separate set of skills for that work.
 
-## Install version 1.2.0
+## Install version 1.3.0
 
 You install Crisol by copying files into your repository: the two skills and the two review agents. There is no package and no installer.
 
@@ -48,7 +48,7 @@ Follow [`INSTALL.md`](INSTALL.md). It has the full procedure, with the commands 
 
 ## Start a first run
 
-Choose a small change for the first run. The commands below are for Claude Code. Runs were also tested in Kiro CLI and in the Kiro IDE. There, ask for the run in your own words. See [What was tested](#what-was-tested).
+Choose a small change for the first run. The commands below are for Claude Code. Runs were also tested in Kiro CLI and in the Kiro IDE. There, give the request in your own words. See [What was tested](#what-was-tested).
 
 1. Open Claude Code at the root of the repository.
 
@@ -62,14 +62,14 @@ Choose a small change for the first run. The commands below are for Claude Code.
 	/crisol Add a count command that prints how many books are on the list
 	```
 
-	You can also ask in your own words, for example "Use Crisol to add a count command". An agent starts a run only when a person asks, and never on its own initiative.
+	You can also state the change in your own words, for example "Add a count command". The agent starts a run itself for any change it is given, even when the request does not name Crisol. The request does not approve the specification. The agent stops at the specification page until you approve it.
 
 	The agent creates a git worktree for the run. If your session is already in a worktree for this change, the agent uses that one.
 
 3. Answer the agent's questions about the product.
 4. Open the specification page from the link that the agent gives you.
 5. If the page is wrong, say what to change. If it is right, approve it in the conversation. For example, write "Approved, go ahead."
-6. If the agent asks for a decision after the approval, answer it. The run [waits for your answer](docs/manifesto/crisol-1.2.0.md#escalation).
+6. If the agent asks for a decision after the approval, answer it. The run [waits for your answer](docs/manifesto/crisol-1.3.0.md#escalation).
 7. Review the merge request that the agent opens.
 
 To see the current stage of a run, use this command at the root of its worktree, not in your main checkout:
@@ -78,7 +78,7 @@ To see the current stage of a run, use this command at the root of its worktree,
 .agents/skills/crisol/scripts/crisol status
 ```
 
-You can also approve in the request itself. Crisol calls such a run a small fix. It does not stop for you to read the specification.
+You can also approve in the request itself, with words that say so. Crisol calls such a run a small fix. It does not stop for you to read the specification. A request without words of approval is not an approval.
 
 ## A specification page
 
@@ -88,7 +88,7 @@ This picture shows the page that you approve. It is one of the [example pages](s
 
 ## The nine stages
 
-Each stage leaves a result. The [run lifecycle](docs/manifesto/crisol-1.2.0.md#run-lifecycle) in the manifesto defines them.
+Each stage leaves a result. The [run lifecycle](docs/manifesto/crisol-1.3.0.md#run-lifecycle) in the manifesto defines them.
 
 | Stage | Who | Result |
 |---|---|---|
@@ -106,7 +106,7 @@ A deep run adds stage 5. The agent chooses short or deep, and you can change the
 
 ## The two enforced rules
 
-The CLI [enforces two rules](docs/manifesto/crisol-1.2.0.md#enforced-rules):
+The CLI [enforces two rules](docs/manifesto/crisol-1.3.0.md#enforced-rules):
 
 1. The agent must not implement without an approval on record. If the approval or the specification is not on record, the CLI rejects `test-fails`, `test-passes`, and `stage-done` for every stage after the approval. The CLI also rejects an approval without your words.
 2. The record of a failing test must come from a test that fails. The CLI rejects `test-fails` when the test passes.

@@ -1,13 +1,13 @@
 ---
 name: crisol
-description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it only when a person asks for a run, and never on your own initiative, because a run commits and pushes.
+description: Runs one change to this repository with the Crisol method, from a ready check through a discussion, an approved specification page, test-driven implementation, verification on the running product and an independent review, to one commit and an open merge request. Use it for every change to this repository, from the smallest to the biggest. Start a run yourself for any change you are given, even when the request does not name Crisol. The request does not approve the specification: stop at the specification page until the owner approves it.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Crisol
 
-A run delivers one change. It has nine stages and one planned stop, the approval of the specification page. Every change is a run, and each stage is as large as the change: for a fix of two lines, each part of the page is a line or two. Start a run only when the owner asks for one, never on your own initiative; you are its only author.
+A run delivers one change. It has nine stages and one planned stop, the approval of the specification page. Every change is a run, from the smallest to the biggest, and each stage is as large as the change: for a fix of two lines, each part of the page is a line or two. Start a run yourself for any change you are given, even when the request does not name Crisol; you are its only author.
 
 A run requires a test pair for each behaviour that it adds or fixes. Each test names the behaviour or the defect that it detects; a test that names neither is not written. The key rules of this repository are in `AGENTS.md`, and no other agent relays them to you.
 
@@ -37,9 +37,9 @@ Copy `references/spec-page-template.html` to `.crisol/spec.html`, fill it by han
 
 ## 4 Approval
 
-Wait for the owner's approval in the conversation. Write no test file and no code until the approval is on record: the approval fixes what the tests prove. When the owner tells you to start, record those words as the approval first. Pass the owner's words exactly: `.agents/skills/crisol/scripts/crisol stage-done approval "<owner's words>"`. If the answer changes a decision, update the page first, then record the approval.
+Stop at the page and wait for the owner's approval in the conversation. The request for the change is not the approval. Write no test file and no code until the approval is on record: the approval fixes what the tests prove. When the owner tells you to start, record those words as the approval first. Pass the owner's words exactly: `.agents/skills/crisol/scripts/crisol stage-done approval "<owner's words>"`. If the answer changes a decision, update the page first, then record the approval.
 
-Small fix: when the owner approves with the request or during the discussion, record those words as soon as the ready check is on record. Only the owner makes a run a small fix. Write the page anyway, without waiting for it to be read; part 5 of the summary quotes the words and lists every decision of the run. When a question that belongs to the owner arises after such an early approval, escalate.
+Small fix: when the owner states the approval with the request or during the discussion, record those words as soon as the ready check is on record. Only the owner makes a run a small fix; a request without words of approval does not, however small the change is. Write the page anyway, without waiting for it to be read; part 5 of the summary quotes the words and lists every decision of the run. When a question that belongs to the owner arises after such an early approval, escalate.
 
 From the approval to the delivery, record each decision that the page does not cover: `.agents/skills/crisol/scripts/crisol record-decision "<what>" "<why>"`.
 

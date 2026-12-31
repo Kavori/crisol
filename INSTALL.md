@@ -1,4 +1,4 @@
-# Install Crisol 1.2.0
+# Install Crisol 1.3.0
 
 You install Crisol by copying files into your repository. The files are plain text, and each repository gets its own copy.
 
@@ -23,10 +23,10 @@ The folders `agents/claude-code/`, `agents/grok/`, `agents/kiro/`, and `agents/a
 
 Run every command at the root of the main checkout of your repository, not in a git worktree. In a worktree, `.git` is a file, and the command for `.git/info/exclude` fails.
 
-Clone version 1.2.0 next to your repository. `$METHOD` is the path of that clone in the steps:
+Clone version 1.3.0 next to your repository. `$METHOD` is the path of that clone in the steps:
 
 ```sh
-git clone --branch v1.2.0 https://github.com/Kavori/crisol ../crisol
+git clone --branch v1.3.0 https://github.com/Kavori/crisol ../crisol
 METHOD=../crisol
 ```
 
@@ -194,7 +194,7 @@ Each agent product in use sees one skill named `crisol`, one named `crisol-writi
 	```
 
 	The check leaves nothing in the repository, because `.crisol/` is ignored.
-4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also ask for a run in your own words. An agent starts a run only when a person asks, and never on its own initiative.
+4. Start a run in your agent product with the skill `crisol` and a request, for example `/crisol <request>` in Claude Code. You can also state the change in your own words. The agent starts a run itself for any change it is given, even when the request does not name Crisol. No agent session has tested this rule yet. If no run starts, name Crisol in the request. The agent stops at the specification page until you approve it.
 
 ## Update and removal
 

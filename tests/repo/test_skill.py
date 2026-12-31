@@ -36,10 +36,17 @@ class TestEntryFile(unittest.TestCase):
         head = match.group(1)
         self.assertIn("name: crisol\n", head + "\n")
         self.assertNotIn("disable-model-invocation", head)
-        self.assertRegex(head, r'version: "1\.2\.0"')
+        self.assertRegex(head, r'version: "1\.3\.0"')
         description = re.search(r"^description: (.*)$", head, re.M).group(1)
         self.assertLess(len(description), 1024)
-        self.assertIn("only when a person asks for a run, and never on your own initiative", description)
+        self.assertIn("Start a run yourself for any change you are given, even when the request does not name Crisol", description)
+        self.assertIn("stop at the specification page until the owner approves it", description)
+
+    def test_a_given_change_starts_a_run_and_approves_nothing(self):
+        body = self.text.split("---\n", 2)[2]
+        self.assertIn("Start a run yourself for any change you are given", body)
+        self.assertIn("The request for the change is not the approval", body)
+        self.assertNotRegex(self.text, r"(?i)own initiative|only when (a person|the owner) asks")
 
     def test_each_reference_file_is_named(self):
         for name in os.listdir(REFS):
